@@ -1,0 +1,37 @@
+# Steering Health Workbench
+
+Corrected plant model, measurement chain and diagnosis for the hydraulic
+steering health-monitoring study.
+
+    pip install -r requirements.txt
+    python -m core.analysis --out results   # model, chain, detection (5-10 min)
+    python -m core.combined --res results   # combined-fault classes
+    python -m core.extra --res results      # sensitivity, transient
+    python -m core.figures --res results    # figures, warning margins
+    python -m core.chain_diagram            # Fig. 1
+    python -m core.write_tables             # LaTeX tables
+    python app.py                           # local workbench on :5055
+
+core/model.py       plant model (numba RK4, 20 kHz)
+core/manoeuvres.py  prescribed steering inputs
+core/indices.py     AR, H, phi, S, ER, sigma
+core/chain.py       bridge, noise budget, quantisation
+core/analysis.py    every result of the paper
+core/latex.py       LaTeX tables
+core/combined.py    identification with combined-fault classes (11 classes)
+core/validation.py  rig validation: valve fit (V1), Kv fit (V2), model vs measurement (V3),
+                    reduced pump flow by drive frequency (V4)
+docs/measurement_sheet.html  printable sheet for the rig session
+
+Rig validation (measured records only; every file is hashed into the output):
+
+    python -m core.validation --selftest      # recovers known parameters, writes nothing
+    python -m core.validation --valve V1.csv --dynamic V2.csv --compare parking=V3P.csv \
+        --flow 1.0=V4_100_1.csv,V4_100_2.csv --flow 0.4=V4_040_1.csv,V4_040_2.csv
+    python -m core.validation --predict       # V4 stand predictions, nominal parameters
+
+The second command writes results/validation.json and paper/tables/validation.tex;
+the manuscript then includes Sec. 8.4 automatically (\ifvalidated). Revise the
+abstract and conclusion by hand.
+
+Citation: CITATION.cff, .zenodo.json (choose a licence before depositing).

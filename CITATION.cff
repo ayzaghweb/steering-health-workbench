@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the article and this software."
+title: "Steering Health Workbench: plant model, measurement chain and diagnosis for hydraulic steering health monitoring"
+version: "1.0.0"
+date-released: "2026-11-27"
+type: software
+authors:
+  - family-names: Elzagh
+    given-names: Ayman
+    affiliation: "Arab Academy for Science, Technology & Maritime Transport, Egypt"
+    email: ayzagh@aast.edu
+  - family-names: Khairy
+    given-names: Mayada
+    affiliation: "Computers and Systems Department, Electronics Research Institute, Cairo, Egypt"
+    email: mayada@eri.sci.eg
+keywords:
+  - hydraulic power steering
+  - strain gauge
+  - measurement chain
+  - condition monitoring
+  - fault detection
+  - signal processing
+preferred-citation:
+  type: article
+  title: "From Microstrain to Diagnosis: A Measurement-Chain and Signal-Processing Study of Hydraulic Steering Health Monitoring"
+  authors:
+    - family-names: Elzagh
+      given-names: Ayman
+    - family-names: Khairy
+      given-names: Mayada
+  status: submitted
