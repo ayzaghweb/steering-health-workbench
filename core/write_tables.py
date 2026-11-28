@@ -1,0 +1,54 @@
+"""Write every revised table as a standalone LaTeX file for the manuscript."""
+import json, os, sys
+from .latex import all_tables, _e
+
+
+import re
+
+# typeset the plain-text labels of captions and header rows (the web tables keep them)
+_SUB = [
+    (r"eps\_axial", r"$\varepsilon_{ax}$"), (r"eps\_max", r"$\varepsilon_{\max}$"),
+    (r"F\_max", r"$F_{\max}$"), (r"T\_max", r"$T_{\max}$"), (r"p\_max", r"$p_{\max}$"), (r"p\_L", r"$p_L$"),
+    (r"ER\_oc", r"$E_{R,oc}$"), (r"ER\_ss", r"$E_{R,ss}$"),
+    (r"gamma\textasciicircum{}2", r"$\gamma^2$"), (r"q/sqrt(12)", r"$q/\sqrt{12}$"),
+    (r"nV/sqrt(Hz)", r"nV/$\sqrt{\mathrm{Hz}}$"), (r"sigma sqrt 12", r"$\sigma\sqrt{12}$"), (r"6.6 sigma", r"$6.6\sigma$"),
+    (r"log2(", r"$\log_2$("), (r"uV/ue", r"$\mu$V/\ue"), (r"Vout/(Vex G ", r"$V_{out}/(V_{ex}G$ "),
+    (r"Qp/(Ap rp)", r"$Q_p/(A_pr_p)$"), (r"kh/me, me = 625 kg", r"$k_h/m_e$, $m_e=625$\,kg"),
+    (r"fn paper", r"$f_n$ paper"), (r"fn coupled", r"$f_n$ coupled"), (r"& zeta &", r"& $\zeta$ &"),
+    (r"dAR \%", r"$\Delta A_R$ \%"), (r"dH \%", r"$\Delta H$ \%"), (r"dphi (deg)", r"$\Delta\phi$ (deg)"),
+    (r"& sigma \%", r"& $\sigma$ \%"), (r"sigma = pump", r"$\sigma$ = pump"), (r"|H| (N/rad)", r"$|H|$ (N/rad)"),
+    (r"\%\%", r"\%"),
+    (r"+/-", r"$\pm$"),
+]
+
+
+def _typeset(line):
+    for a, b in _SUB:
+        line = line.replace(a, b)
+    line = re.sub(r"\bGa\b", r"$G_a$", line)
+    line = re.sub(r"(?<![\\A-Za-z])ue\b", r"\\ue{}", line)
+    return line
+
+
+def typeset(tex):
+    out = []
+    for ln in tex.split("\n"):
+        if ln.startswith("\\caption") or (ln.endswith("\\\\") and "&" in ln and not out[-1:] == [] and out[-1].startswith("\\toprule")):
+            ln = _typeset(ln)
+        out.append(ln)
+    return "\n".join(out)
+
+
+def main(res="results/results.json", out="paper/tables"):
+    os.makedirs(out, exist_ok=True)
+    for k, t in all_tables(json.load(open(res))).items():
+        tex = typeset(t["tex"]).replace(r"\begin{table}[t]", r"\begin{table}[htbp]")
+        tex = tex.replace(r"\begin{tabular}", "\\begin{adjustbox}{max width=\\linewidth}\n\\begin{tabular}")
+        tex = tex.replace(r"\end{tabular}", "\\end{tabular}\n\\end{adjustbox}")
+        if t.get("note"):
+            tex = tex.replace(r"\end{table}", "\\par\\smallskip{\\footnotesize " + _e(t["note"]) + "}\n\\end{table}")
+        open(os.path.join(out, k + ".tex"), "w").write(tex)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])
