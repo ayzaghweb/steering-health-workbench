@@ -106,7 +106,7 @@ def simulate_page():
                                 "load pressure (bar)", "pump-starved"]):
             a_.set_ylabel(yl); a_.grid(alpha=.3)
         ax[0].legend(fontsize=8); ax[-1].set_xlabel("time (s)")
-        fig.suptitle(label + (" — " + ", ".join(desc) if desc else ""), fontsize=10)
+        fig.suptitle(label + (": " + ", ".join(desc) if desc else ""), fontsize=10)
         png = fig_png(fig)
         summ = []
         for k, lab, fmt in [("FL", "peak tie-rod force L (N)", "{:.0f}"), ("FR", "peak tie-rod force R (N)", "{:.0f}"),
