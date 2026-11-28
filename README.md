@@ -34,4 +34,4 @@ The second command writes results/validation.json and paper/tables/validation.te
 the manuscript then includes Sec. 8.4 automatically (\ifvalidated). Revise the
 abstract and conclusion by hand.
 
-Citation: CITATION.cff, .zenodo.json (choose a licence before depositing).
+Licence: MIT (see LICENSE). Citation: CITATION.cff, .zenodo.json.
