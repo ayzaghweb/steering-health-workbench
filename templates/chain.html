@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Measurement chain</h1>
+<p class="lead">Noise referred to strain, converter requirement as ENOB, and SNR for the peak signal of each manoeuvre.</p>
+<form method="post" class="card">
+  <div class="grid">
+    <div><label>Bridge</label><select name="bridge">
+      {% for k,b in bridges.items() %}<option value="{{k}}" {{ 'selected' if bridge==k else '' }}>{{ b.label }}</option>{% endfor %}
+    </select></div>
+    <div><label>Excitation V<sub>ex</sub> (V)</label><input type="number" step="any" name="Vex" value="{{ v.Vex }}"></div>
+    <div><label>Conditioning gain G<sub>a</sub></label><input type="number" step="any" name="Ga" value="{{ v.Ga }}"></div>
+    <div><label>Converter span (V, peak-to-peak)</label><input type="number" step="any" name="span" value="{{ v.span }}"></div>
+    <div><label>Converter ENOB (bits)</label><input type="number" name="bits" value="{{ v.bits }}"></div>
+    <div><label>Noise bandwidth B (Hz)</label><input type="number" step="any" name="B" value="{{ v.B }}"></div>
+    <div><label>Amplifier noise e<sub>n</sub> (nV/√Hz)</label><input type="number" step="any" name="en" value="{{ v.en }}"></div>
+  </div>
+  <p><button type="submit">Update</button></p>
+</form>
+
+<div class="grid">
+  <div class="card"><h3 style="margin-top:0">Bridge</h3>
+    <p>k = {{ '%.3f'|format(k) }} · S = {{ '%.2f'|format(nb.S_uV_per_ue) }} µV/µε<br>
+    Bending rejected: <b class="{{ 'ok' if bridges[bridge].bending else 'warn' }}">{{ 'yes' if bridges[bridge].bending else 'no' }}</b><br>
+    Self-heating per gauge: {{ '%.1f'|format(selfheat) }} mW</p></div>
+  <div class="card"><h3 style="margin-top:0">Converter</h3>
+    <p>Full scale: ±{{ '%.0f'|format(fs) }} µε<br>
+    ENOB for q-noise = analogue floor: <b>{{ b1 }}</b><br>
+    ENOB for q-noise = floor/3 (adds &lt; 0.5 dB): <b>{{ b3 }}</b></p></div>
+  <div class="card"><h3 style="margin-top:0">Floor</h3>
+    <p>Analogue: {{ '%.4f'|format(nb.analog_ue) }} µε rms<br>Total incl. quantisation: {{ '%.4f'|format(nb.total_ue) }} µε rms</p></div>
+</div>
+
+<div class="card tablewrap"><h3 style="margin-top:0">Noise budget</h3><table>
+<tr><th>Source</th><th>nV rms</th><th>µε rms</th><th>power %</th></tr>
+{% for r in nb.rows %}<tr><td>{{ r.source }}</td><td>{{ '%.2f'|format(r.nV) }}</td><td>{{ '%.5f'|format(r.ue) }}</td><td>{{ '%.2f'|format(r.power_pct) }}</td></tr>{% endfor %}
+</table></div>
+
+{% if snr %}
+<div class="card tablewrap"><h3 style="margin-top:0">SNR per manoeuvre</h3><table>
+<tr><th>Manoeuvre</th><th>peak (µε)</th><th>SNR (dB, rms signal)</th><th>% of full scale</th></tr>
+{% for m,p,s,u in snr %}<tr><td>{{ m }}</td><td>{{ '%.1f'|format(p) }}</td><td>{{ '%.1f'|format(s) }}</td>
+<td class="{{ 'warn' if u>100 else '' }}">{{ '%.1f'|format(u) }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

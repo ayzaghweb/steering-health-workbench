@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Rig data</h1>
+<p class="lead">Upload one on-centre weave (0.5 Hz, 15° at 25 m/s equivalent) and one 600°/s step-steer record. Each CSV needs a header row with the columns
+<code>{{ required|join(', ') }}</code> and optionally <code>xr_mm</code> and <code>starved</code>. Units: s, deg, N m, N, N, bar.</p>
+<p class="note">The reference populations are simulated at speed (weave 25 m/s, step 15 m/s). Records from the fixed stand (v = 0) are not comparable until the populations are regenerated at v = 0 or the healthy statistics are re-established on the rig.</p>
+<p><a class="btn sec" href="{{ url_for('rig_template') }}">Download a weave template (simulated healthy unit)</a></p>
+<form method="post" enctype="multipart/form-data" class="card">
+  <div class="grid">
+    <div><label>Weave record (CSV)</label><input type="file" name="weave" accept=".csv" required></div>
+    <div><label>Step-steer record (CSV)</label><input type="file" name="step" accept=".csv" required></div>
+  </div>
+  <details style="margin-top:10px"><summary>Use the rig's own healthy baseline torque</summary>
+    <div class="grid">
+      <div class="inline"><input type="checkbox" name="own_base"> <span class="note">use values below</span></div>
+      <div><label>healthy peak torque, weave (N m)</label><input type="text" name="base_oc"></div>
+      <div><label>healthy peak torque, step (N m)</label><input type="text" name="base_ss"></div>
+    </div>
+  </details>
+  <p><button type="submit">Diagnose</button></p>
+</form>
+{% if error %}<p class="warn">{{ error }}</p>{% endif %}
+{% if result %}
+<div class="card">
+  <h2 style="margin-top:0">Decision</h2>
+  <p>Mahalanobis statistic Λ = <b>{{ '%.2f'|format(result.lam) }}</b> (healthy 95 % = {{ '%.2f'|format(result.q95) }}, 99 % = {{ '%.2f'|format(result.q99) }}):
+     <b class="{{ 'warn' if result.alarm else 'ok' }}">{{ 'ALARM' if result.alarm else 'within healthy spread' }}</b></p>
+  <h3>Most likely condition <span class="note">({{ result.nclass }} classes{{ ', incl. combined faults' if result.nclass > 8 else '' }})</span></h3>
+  <table><tr><th>Class</th><th>squared distance</th></tr>
+  {% for c,d in result.ranking %}<tr><td>{{ c }}</td><td>{{ '%.2f'|format(d) }}</td></tr>{% endfor %}</table>
+  <h3>Indices</h3>
+  <table><tr><th>Index</th><th>this unit</th><th>healthy mean (model)</th></tr>
+  {% for n,x,m in result.x %}<tr><td>{{ n }}</td><td>{{ '%.4g'|format(x) }}</td><td>{{ '%.4g'|format(m) }}</td></tr>{% endfor %}</table>
+  <p class="note">Reference statistics come from the simulated healthy population, generated with the weave at 25 m/s and the step at 15 m/s. Records from the fixed stand (v = 0) are not comparable with it: regenerate the populations at v = 0, or re-establish the statistics on the rig (ten healthy repetitions), before trusting an alarm.</p>
+</div>
+{% endif %}
+{% endblock %}

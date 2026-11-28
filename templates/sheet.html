@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Measurement sheet · steering rig</title>
+<style>
+body{font:12.5px/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111;max-width:900px;margin:24px auto;padding:0 18px}
+h1{font-size:19px;margin:0}h2{font-size:14.5px;margin:20px 0 6px;border-bottom:1.5px solid #333;padding-bottom:2px}
+table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #888;padding:4px 6px;text-align:left;vertical-align:top}
+th{background:#eee}td.f{height:22px}ol,ul{margin:4px 0 4px 18px;padding:0}.m{color:#555}
+@media print{a{display:none}h2{break-after:avoid}table{break-inside:avoid}}
+</style></head><body>
+<a href="{{ url_for('validation_page') }}">← back</a>
+<h1>Measurement sheet: hydraulic steering rig (SEAT Ibiza 6K subframe)</h1>
+<p class="m">Purpose: identify the valve parameters and compare the plant model with a healthy unit. Every run produces one CSV file that is never edited afterwards. Write the file name on this sheet. Analyse with <code>core/validation.py</code> or the Validation page.</p>
+
+<p><img src="{{ url_for('static', filename='rig/figS1_drive.jpg') }}" alt="drive and actuation" style="width:100%;border:1px solid #888"></p>
+<p class="m">(a) Inverter KEB COMBIVERT F4, rated for a 0.75 kW motor. (b) Steering actuator: geared satellite-dish positioner with a relay controller. (c) Reservoir. (d) Pump drive motor.</p>
+<ul class="m" style="margin-bottom:8px">
+<li><b>Actuator:</b> slow, one speed, on/off: use it for V1 only. Apply V2–V4 by hand, at a range of rates; the analysis uses the measured angle, so exact rates are not needed.</li>
+<li><b>Needed in the acquisition:</b> an angle encoder on the column and the strain-gauge torque bridge on the steering shaft (C1b); three bridges in all (two tie rods, one shaft), each through a bridge conditioner. The positioner's own position count is not enough.</li>
+<li><b>Drive power:</b> 0.75 kW against about 1.2 kW hydraulic at 90 bar and full flow. Do not hold the rack at the end stops; do the relief test at reduced frequency; log the motor speed (or the inverter output frequency and current) in every run.</li>
+<li><b>Bleed the air</b> from the circuit before any test and keep the oil at the MAX mark (c).</li>
+</ul>
+
+<h2>0. Acceptance criteria (fix these before measuring)</h2>
+<table><tr><th>Quantity</th><th>Suggested limit</th><th>Agreed limit</th></tr>
+<tr><td>NRMSE, tie-rod force (parking, steps)</td><td>≤ 10 %</td><td class="f"></td></tr>
+<tr><td>NRMSE, column torque and load pressure</td><td>≤ 15 %</td><td class="f"></td></tr>
+<tr><td>Peak error, any channel</td><td>within ±15 %</td><td class="f"></td></tr>
+<tr><td>V4 peak column torque, each step (model with measured input and measured flow)</td><td>within ±20 %</td><td class="f"></td></tr>
+<tr><td>V4 qualitative: the torque rise moves to lower step rates as flow is reduced (table in §4)</td><td>observed / not observed</td><td class="f"></td></tr>
+<tr><td>Rest noise with the inverter running (C4)</td><td>≤ 2 µε rms, and no line in 0–100 Hz</td><td class="f"></td></tr>
+<tr><td>Repeatability (3 repeats, same run)</td><td>reported; model error compared against it</td><td class="f"></td></tr></table>
+
+<h2>1. Session record</h2>
+<table><tr><th style="width:30%">Item</th><th>Value</th><th style="width:30%">Item</th><th>Value</th></tr>
+<tr><td>Date / operator</td><td class="f"></td><td>Oil type, level OK</td><td class="f"></td></tr>
+<tr><td>Oil temperature start / end (°C), target 40 ± 5</td><td class="f"></td><td>Pump drive (VFD Hz → pump rpm)</td><td class="f"></td></tr>
+<tr><td>Tyre pressure L / R (bar)</td><td class="f"></td><td>Surface under the wheels (same every session)</td><td class="f"></td></tr>
+<tr><td>Pump: part number on the label / rated relief pressure (bar)</td><td class="f"></td><td>Inverter: make, carrier (switching) frequency (kHz)</td><td class="f"></td></tr>
+<tr><td>Actuator: time for one full steering-wheel turn (s)</td><td class="f"></td><td>Column torque sensor / angle encoder fitted (Y/N)</td><td class="f"></td></tr>
+<tr><td>Motor–pump drive ratio (pulley / direct)</td><td class="f"></td><td>Inverter frequency for nominal pump speed (Hz)</td><td class="f"></td></tr>
+<tr><td>Bridge excitation (V), gauge factor</td><td class="f"></td><td>Conditioner gain L / R</td><td class="f"></td></tr>
+<tr><td>Sample rate (≥ 1 kHz), anti-alias cut-off</td><td class="f"></td><td>All channels on one clock? (Y/N)</td><td class="f"></td></tr></table>
+
+<h2>2. Channels (CSV columns)</h2>
+<table><tr><th>Column</th><th>Unit</th><th>Sensor</th><th>Serial / calibration</th></tr>
+<tr><td>t</td><td>s</td><td>acquisition clock</td><td class="f"></td></tr>
+<tr><td>dsw_deg</td><td>deg</td><td>encoder on the column / pinion</td><td class="f"></td></tr>
+<tr><td>Tsw</td><td>N m</td><td>strain-gauge torque bridge on the steering shaft (C1b), between actuator and valve</td><td class="f"></td></tr>
+<tr><td>pL_bar</td><td>bar</td><td>p<sub>1</sub> − p<sub>2</sub>: two transducers at the cylinder ports, or one differential</td><td class="f"></td></tr>
+<tr><td>xr_mm</td><td>mm</td><td>rack displacement (draw-wire / LVDT); recommended for V2</td><td class="f"></td></tr>
+<tr><td>FL, FR</td><td>N</td><td>tie-rod full bridges after calibration C1</td><td class="f"></td></tr>
+<tr><td>v_mps</td><td>m/s</td><td>0 on the stand</td><td class="f"></td></tr></table>
+
+<h2>3. Calibration</h2>
+<ol>
+<li><b>C1 end-to-end tie-rod coefficient.</b> Load cell in series with each tie rod. Loads 0, ±250, ±500, ±1000, ±1500 N, three times up and down. Record the bridge output after the conditioner (V). Fit N/V; report linearity and hysteresis. This is the coefficient G of the uncertainty budget (Appendix E).</li>
+<li><b>C1b column torque bridge.</b> Gauges on the steering shaft between the actuator and the valve, away from the universal joints: a full bridge of four gauges at ±45° to the shaft axis (two shear pairs on opposite sides), so that it reads torque only and rejects bending, axial load and temperature. Leave a loose loop of cable: the shaft turns about ±1.5 turns, so no slip ring is needed. Calibrate with the lower shaft clamped and a lever arm with known weights: 0, ±2, ±5, ±10, ±20 N m (±40 N m if the shaft allows), three times up and down, both directions. Fit N m/V and report linearity and hysteresis.</li>
+<li><b>C2 zero.</b> Wheels unloaded, valve centred, at the start and end of the session. Record all channels for 10 s each. The difference is the drift.</li>
+<li><b>C3 pressure and displacement.</b> Use the transducer certificates (pressure, rack displacement, encoder). Check zero with the pump off.</li>
+<li><b>C4 inverter noise.</b> The inverter's switching can couple into the bridges. With the valve centred and nothing moving, record all channels for 30 s: (i) inverter off; (ii) inverter running at each frequency used in V4; (iii) the positioner's relays switching. Compare rms and spectra. If the rest noise rises or lines appear: shielded motor cable earthed at both ends, bridge leads routed away from the motor cable and the inverter cabinet, a single earth point for the acquisition, an output (sine/dV-dt) filter on the inverter if needed. Fix this before any other test.</li>
+<li><b>C5 relief pressure (p<sub>max</sub>).</b> Gauge on the pump pressure line, inverter at a <b>reduced</b> frequency (the relief pressure does not depend on flow, and the 0.75 kW motor cannot drive full flow at relief). Close the shut-off valve for no more than 5 s and read the pressure; watch for an inverter trip. Replacement pumps listed for this vehicle are rated 90 bar; the model assumes 90 bar.</li>
+</ol>
+
+<h2>4. Procedures</h2>
+<table><tr><th style="width:10%">ID</th><th>Input</th><th style="width:24%">What it identifies</th></tr>
+<tr><td>V1</td><td><b>With the positioner.</b> Standstill, wheels on the surface, pump nominal. Slow triangular ramp ≤ 5 °/s from centre towards lock in both directions, 3 cycles. <b>Steer far enough for the pressure to plateau</b> (relief); otherwise only the gain p<sub>max</sub>/φ<sub>f</sub>² is identified.</td><td>p<sub>max,eff</sub>, φ<sub>f</sub> (valve law, Eq. 2)</td></tr>
+<tr><td>V2</td><td><b>By hand.</b> Standstill. Back-and-forth movements of 30–60° from slow to fast (about 0.5 to 3 reversals per second), 20 s. Record xr_mm.</td><td>K<sub>v</sub> (and p<sub>max</sub>, φ<sub>f</sub> refined)</td></tr>
+<tr><td>V3-P</td><td><b>By hand.</b> Parking sweep about ±400° at about 0.25 Hz, 4 cycles, short of the end stops (manoeuvre "parking").</td><td>model vs measurement: Tsw, p<sub>L</sub>, F<sub>L</sub>, F<sub>R</sub></td></tr>
+<tr><td>V3-S</td><td><b>By hand.</b> Quick 90° turns from centre, one slow (about 150 °/s) and one fast (as fast as possible), hold 2 s (on the stand v = 0).</td><td>as V3-P; response to slow and fast steps</td></tr>
+<tr><td>V4a</td><td><b>Flow against inverter frequency</b>, pump unloaded (valve centred): flow meter in the pressure line, or a timed collection into a graduated container, at 8–10 frequencies from the minimum allowed to nominal. Delivery rises with speed only up to the speed at which the pump's flow-control valve takes over; above that it stays constant. Choose the frequencies that give 100 %, 60 % and 40 % of the nominal flow from this curve, not from the frequency ratio.</td><td>Q<sub>p</sub>(f), the flow fractions used in V4b</td></tr>
+<tr><td>V4b</td><td><b>By hand.</b> At each of the three flow settings: about 10 quick 90° turns from centre, from slow to as fast as possible, at standstill. The rate of each is computed from the encoder. Record xr_mm and pL_bar.</td><td>peak column torque against flow and rate</td></tr></table>
+<p class="m">Do V1/V2 first. The table below is the model prediction with nominal parameters (relief 90 bar, K<sub>v</sub> = 1.5×10⁻¹¹ m³/(s Pa), nominal flow 8 L/min), written before any measurement. The flow reduction is visible only when the pump flow falls below what the valve can pass, K<sub>v</sub>(p<sub>max</sub> − p<sub>L</sub>). If V2 gives a smaller K<sub>v</sub>, the rise moves to lower rates for every flow and the reduced settings may look alike. Recompute the prediction with the identified values before judging.</p>
+<table><tr><th>Peak column torque (N m), v = 0</th>{% for r in pred.rates %}<th>{{ r }} °/s</th>{% endfor %}</tr>
+{% for f in pred.flows %}<tr><td>{{ '%.0f'|format(100*f) }} % flow</td>{% for x in pred.Tpk[f] %}<td>{{ '%.1f'|format(x) }}</td>{% endfor %}</tr>{% endfor %}</table>
+<p class="m">Vane pumps need speed for internal lubrication: do not run long at the lowest frequencies, and set the inverter for constant torque.</p>
+<p class="m">Repeat every run three times. Speed-dependent manoeuvres (weave, lane change) cannot be reproduced on a fixed stand without a load actuator. Do not report them from the stand.</p>
+
+<h2>5. Run log</h2>
+<table><tr><th>Run</th><th>Procedure</th><th>File name</th><th>Oil °C</th><th>VFD Hz</th><th>Notes</th></tr>
+{% for i in range(18) %}<tr><td class="f">{{ i+1 }}</td><td class="f"></td><td class="f"></td><td class="f"></td><td class="f"></td><td class="f"></td></tr>{% endfor %}</table>
+
+<h2>6. Analysis</h2>
+<pre style="background:#f3f3f3;padding:8px">python -m core.validation --valve V1.csv --dynamic V2.csv \
+    --compare parking=V3P.csv --compare step600=V3S600.csv \
+    --flow 1.0=V4_100_1.csv,V4_100_2.csv,... --flow 0.6=... --flow 0.4=...</pre>
+<p class="m">This writes <code>results/validation.json</code> and <code>paper/tables/validation.tex</code>. The manuscript then includes Sec. 8.4 "Comparison with measurements on the platform" automatically, and the limitations item changes. Revise the abstract and conclusion by hand.</p>
+</body></html>

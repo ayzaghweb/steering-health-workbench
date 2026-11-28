@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>From microstrain to diagnosis</h1>
+<p class="lead">Workbench for the hydraulic steering health-monitoring study: corrected plant model, measurement chain, detection and identification, and a path for rig measurements.</p>
+
+<div class="grid">
+  <a class="card" href="{{ url_for('simulate_page') }}" style="text-decoration:none;color:inherit">
+    <h3>Simulate</h3><p class="note">Run any manoeuvre with any combination of faults and compare against the healthy unit: strain, column torque, pressure, starvation and the weave indices.</p></a>
+  <a class="card" href="{{ url_for('chain_page') }}" style="text-decoration:none;color:inherit">
+    <h3>Measurement chain</h3><p class="note">Bridge topology, excitation, gain, converter span and bits: noise budget, required ENOB and SNR per manoeuvre.</p></a>
+  <a class="card" href="{{ url_for('results_page') }}" style="text-decoration:none;color:inherit">
+    <h3>Corrected results</h3><p class="note">Every table of the manuscript recomputed with the corrected model, with LaTeX export.</p></a>
+  <a class="card" href="{{ url_for('rig_page') }}" style="text-decoration:none;color:inherit">
+    <h3>Rig data</h3><p class="note">Upload a weave and a step-steer record from the test stand and get the indices, an alarm decision and the most likely of 11 conditions (including combined faults).</p></a>
+  <a class="card" href="{{ url_for('validation_page') }}" style="text-decoration:none;color:inherit">
+    <h3>Validation</h3><p class="note">Fit the valve parameters to measured records, compare the model with measurements, and print the measurement sheet.</p></a>
+</div>
+
+<h2>What changed from the submitted model</h2>
+<div class="card">
+<ul class="tight">
+  <li>Two-chamber hydraulics reduced to one load-pressure state, with the effective bulk modulus evaluated at each chamber's <b>absolute</b> pressure (Eq. 3 no longer collapses at zero differential pressure).</li>
+  <li>The steering-wheel angle is the prescribed input, so column inertia is <b>not</b> lumped on the rack (the submitted m<sub>e</sub> = 625 kg is replaced by a 6 kg rack plus two wheel inertias).</li>
+  <li>Each wheel is a separate inertia joined to the rack by a stiff tie-rod link that carries the <b>backlash</b> deadband; tie-rod force is the link force.</li>
+  <li>The road load depends on the trajectory: elasto-plastic scrub torque at standstill, single-track lateral dynamics with aligning moment at speed.</li>
+  <li>Rack (inboard) and kingpin/strut-bearing (outboard) friction are separate faults; internal leakage is included in identification.</li>
+  <li>Torsion-bar mechanical stop and a bound on opposing pressure when the rack outruns the pump.</li>
+  <li>Bridge factors defined for an axial member; only opposed-gauge bridges reject bending.</li>
+</ul>
+<p class="note">Parameters marked <span class="pill new">NEW</span> on the <a href="{{ url_for('params') }}">parameter page</a> are typical values chosen for this vehicle class and must be confirmed on the rig.</p>
+</div>
+{% endblock %}

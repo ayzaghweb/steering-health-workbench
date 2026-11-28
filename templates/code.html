@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Code · Steering Health Workbench{% endblock %}
+{% block body %}
+<h1>Code release</h1>
+<p class="lead">Source code for <i>From Microstrain to Diagnosis: A Measurement-Chain and Signal-Processing Study of Hydraulic Steering Health Monitoring</i> (A. Elzagh, M. Khairy). It reproduces every table and figure of the manuscript from seeded simulations, and includes the rig-validation tools and this workbench.</p>
+{% if info %}
+<div class="card">
+  <p><a class="btn" href="{{ url_for('code_download') }}">Download steering_code.zip</a></p>
+  <p class="note">Version 1.0.0 · {{ info.date }} · {{ '%.0f'|format(info.size/1024) }} kB<br>SHA-256 <code>{{ info.sha256 }}</code></p>
+</div>
+{% else %}<p class="warn">The archive is not available yet.</p>{% endif %}
+<h2>Reproduce the results</h2>
+<pre>pip install -r requirements.txt
+python -m core.analysis --out results   # model, chain, detection
+python -m core.combined --res results   # combined-fault classes
+python -m core.extra --res results      # sensitivity, transient
+python -m core.figures --res results    # figures, warning margins
+python -m core.chain_diagram            # Fig. 1
+python -m core.write_tables             # LaTeX tables</pre>
+<p class="note">Python 3 with numpy, scipy, matplotlib and numba (optional, for speed). Random numbers enter only through the population draws and are seeded, so the results are reproducible.</p>
+<h2>Contents</h2>
+<table>
+<tr><td><code>core/model.py</code></td><td>plant model (RK4, 20 kHz), 46 parameters</td></tr>
+<tr><td><code>core/chain.py</code></td><td>bridge, noise budget, quantisation</td></tr>
+<tr><td><code>core/indices.py</code></td><td>health indices</td></tr>
+<tr><td><code>core/analysis.py</code>, <code>core/extra.py</code>, <code>core/combined.py</code></td><td>every result of the manuscript</td></tr>
+<tr><td><code>core/validation.py</code></td><td>rig validation (valve fit, K<sub>v</sub> fit, model against measurement, reduced pump flow)</td></tr>
+<tr><td><code>app.py</code>, <code>templates/</code></td><td>this workbench</td></tr>
+<tr><td><code>CITATION.cff</code></td><td>how to cite</td></tr>
+</table>
+<p class="note">A permanent archive with a DOI will be deposited on acceptance.</p>
+{% endblock %}

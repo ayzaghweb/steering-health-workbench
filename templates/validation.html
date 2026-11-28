@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Validation · Steering Health Workbench{% endblock %}
+{% block body %}
+<h1>Model validation on the rig</h1>
+<p class="lead">Fit the valve parameters to measured records and compare the model with measurements. This page only analyses files you upload. It stores nothing and adds nothing to the paper. The paper's validation section is generated offline by <code>core/validation.py</code> from the measured files, with each file's SHA-256 hash recorded.</p>
+<p><a class="btn sec" href="{{ url_for('validation_sheet') }}">Measurement sheet (print)</a>
+   <a class="btn sec" href="{{ url_for('validation_example', kind='V1') }}">V1/V2 column layout</a>
+   <a class="btn sec" href="{{ url_for('validation_example', kind='V3') }}">V3 column layout</a>
+   <a class="btn sec" href="{{ url_for('validation_example', kind='V4') }}">V4 column layout</a></p>
+
+<div class="grid">
+<form method="post" enctype="multipart/form-data" class="card">
+  <input type="hidden" name="kind" value="valve">
+  <h3 style="margin-top:0">V1 · Valve characteristic</h3>
+  <p class="note">Slow ramp (≤ 5°/s) at standstill, reaching the pressure plateau in both directions. Fits p<sub>max,eff</sub> and φ<sub>f</sub>.</p>
+  <label>Record (CSV: t, dsw_deg, Tsw, pL_bar)</label><input type="file" name="rec" accept=".csv" required>
+  <p><button type="submit">Fit valve law</button></p>
+</form>
+
+<form method="post" enctype="multipart/form-data" class="card">
+  <input type="hidden" name="kind" value="dynamic">
+  <h3 style="margin-top:0">V2 · Dynamic pressure response</h3>
+  <p class="note">Sinusoids at 0.5–3 Hz or a log sweep at standstill. Fits K<sub>v</sub> by integrating the pressure equation driven by the measured twist and rack motion.</p>
+  <label>Record (CSV: t, dsw_deg, Tsw, pL_bar, xr_mm recommended)</label><input type="file" name="rec" accept=".csv" required>
+  <div class="inline" style="margin-top:8px"><input type="checkbox" name="joint" checked> <span class="note">also refine p<sub>max</sub> and φ<sub>f</sub></span></div>
+  <details><summary>start values from V1</summary>
+    <label>p<sub>max</sub> (bar)</label><input type="text" name="p_pmax" placeholder="90">
+    <label>φ<sub>f</sub> (rad)</label><input type="text" name="p_phi_f" placeholder="0.070">
+  </details>
+  <p><button type="submit">Fit K<sub>v</sub></button></p>
+</form>
+
+<form method="post" enctype="multipart/form-data" class="card">
+  <input type="hidden" name="kind" value="compare">
+  <h3 style="margin-top:0">V3 · Model against measurement</h3>
+  <p class="note">The full model is driven by the measured steering angle. NRMSE, peak error and correlation per channel.</p>
+  <label>Record (CSV: t, dsw_deg, Tsw, pL_bar, FL, FR)</label><input type="file" name="rec" accept=".csv" required>
+  <label>Manoeuvre</label>
+  <select name="manoeuvre">{% for k,m in manoeuvres.items() %}{% if k != 'sweep' %}<option value="{{ k }}" {{ 'selected' if k=='parking' }}>{{ k }} — {{ m[3] }}</option>{% endif %}{% endfor %}</select>
+  <label>Speed (m/s; blank = column v_mps or the manoeuvre's speed; 0 on the stand)</label><input type="text" name="speed" placeholder="0">
+  <details><summary>use identified parameters</summary>
+    <label>p<sub>max</sub> (bar)</label><input type="text" name="p_pmax">
+    <label>K<sub>v</sub> (m³/(s Pa))</label><input type="text" name="p_Kv">
+    <label>φ<sub>f</sub> (rad)</label><input type="text" name="p_phi_f">
+  </details>
+  <p><button type="submit">Compare</button></p>
+</form>
+
+<form method="post" enctype="multipart/form-data" class="card">
+  <input type="hidden" name="kind" value="pump">
+  <h3 style="margin-top:0">V4 · Reduced pump flow (drive frequency)</h3>
+  <p class="note">Step steers at several rates for ONE flow setting, at standstill. The flow fraction comes from the bench flow–frequency curve (V4a). The model is run with each measured input at that flow.</p>
+  <label>Step records (CSV, select several)</label><input type="file" name="rec" accept=".csv" multiple required>
+  <label>Flow fraction of nominal (e.g. 1.0, 0.6, 0.4)</label><input type="text" name="flow" value="1.0">
+  <details><summary>use identified parameters</summary>
+    <label>p<sub>max</sub> (bar)</label><input type="text" name="p_pmax">
+    <label>K<sub>v</sub> (m³/(s Pa))</label><input type="text" name="p_Kv">
+    <label>φ<sub>f</sub> (rad)</label><input type="text" name="p_phi_f">
+  </details>
+  <p><button type="submit">Compare</button></p>
+</form>
+</div>
+
+{% if error %}<p class="warn">{{ error }}</p>{% endif %}
+{% if res %}
+<div class="card">
+  <h2 style="margin-top:0">Result</h2>
+  <p class="note">File <code>{{ res.prov.file }}</code> · {{ res.prov.rows }} samples at {{ '%.0f'|format(res.prov.fs_hz) }} Hz · SHA-256 <code>{{ res.prov.sha256[:16] }}…</code></p>
+  {% if res.png %}<img class="plot" src="data:image/png;base64,{{ res.png }}" alt="fit">{% endif %}
+  {% if res.fit %}
+  <table><tr><th>Quantity</th><th>Value</th></tr>
+  {% for k,v in res.fit.items() %}<tr><td>{{ k }}</td><td>{{ ('%.4g'|format(v)) if v is number else v }}</td></tr>{% endfor %}</table>
+  {% if res.fit.note %}<p class="warn">{{ res.fit.note }}</p>{% endif %}
+  {% endif %}
+  {% if res.pump %}
+  <p class="note">Pump-flow threshold Q<sub>p</sub>/(A<sub>p</sub>r<sub>p</sub>) at this flow (nominal parameters): {{ '%.0f'|format(res.thr) }} deg/s</p>
+  <table><tr><th>File</th><th>step rate (deg/s)</th><th>T<sub>pk</sub> measured</th><th>T<sub>pk</sub> model</th><th>error</th><th>p<sub>L</sub> peak meas / model (bar)</th></tr>
+  {% for r in res.pump %}<tr><td>{{ r.file }}</td><td>{{ '%.0f'|format(r.rate) }}</td><td>{{ '%.2f'|format(r.Tpk_meas) }}</td><td>{{ '%.2f'|format(r.Tpk_model) }}</td>
+    <td>{{ ('%+.1f %%'|format(r.err)) if r.err is not none else '–' }}</td><td>{{ '%.1f'|format(r.pLpk_meas) }} / {{ '%.1f'|format(r.pLpk_model) }}</td></tr>{% endfor %}</table>
+  {% endif %}
+  {% if res.rows %}
+  <p class="note">Speed used: {{ res.v }} m/s</p>
+  <table><tr><th>Channel</th><th>NRMSE</th><th>peak measured</th><th>peak model</th><th>peak error</th><th>correlation</th></tr>
+  {% for r in res.rows %}<tr><td>{{ r.label }} ({{ r.unit }})</td>
+    <td>{{ ('%.1f %%'|format(100*r.nrmse)) if r.nrmse is not none else '–' }}</td>
+    <td>{{ '%.4g'|format(r.peak_meas) }}</td><td>{{ '%.4g'|format(r.peak_model) }}</td>
+    <td>{{ ('%+.1f %%'|format(r.peak_err)) if r.peak_err is not none else '–' }}</td>
+    <td>{{ ('%.3f'|format(r.corr)) if r.corr is not none else '–' }}</td></tr>{% endfor %}</table>
+  {% for p in res.pngs %}<p><img class="plot" src="data:image/png;base64,{{ p }}" alt="channel"></p>{% endfor %}
+  {% endif %}
+  <details><summary>result as JSON</summary><pre>{{ res.json }}</pre></details>
+</div>
+{% endif %}
+{% endblock %}

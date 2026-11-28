@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Corrected results</h1>
+{% if not R %}
+<p class="warn">Results have not been generated on this server. Run <code>python -m core.analysis --out results</code>.</p>
+{% else %}
+<p class="lead">All tables recomputed with the corrected model. Download each as LaTeX, or <a href="{{ url_for('results_latex', name='all') }}">all tables</a> · <a href="{{ url_for('results_json') }}">raw JSON</a>.</p>
+<div class="grid">
+  <div class="card"><h3 style="margin-top:0">Column-torque spectrogram, 600°/s step (replaces Fig. 2)</h3>
+    <img class="plot" src="{{ url_for('results_fig', name='fig_stft.png') }}" alt="spectrogram">
+    <p class="note"><a href="{{ url_for('results_fig', name='fig_stft.pdf') }}">PDF</a></p></div>
+  <div class="card"><h3 style="margin-top:0">Kingpin load moment along each manoeuvre (R2-3)</h3>
+    <img class="plot" src="{{ url_for('results_fig', name='fig_mkp.png') }}" alt="kingpin moment">
+    <p class="note"><a href="{{ url_for('results_fig', name='fig_mkp.pdf') }}">PDF</a></p></div>
+</div>
+{% for key,t in tables.items() %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <h3 style="margin:0">{{ t.title }}</h3>
+    <a class="btn sec" href="{{ url_for('results_latex', name=key) }}">LaTeX</a>
+  </div>
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr>{% for h in t.header %}<th>{{ h }}</th>{% endfor %}</tr>
+    {% for r in t.rows %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+  {% if t.note %}<p class="note">{{ t.note }}</p>{% endif %}
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

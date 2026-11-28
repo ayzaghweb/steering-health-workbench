@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Model parameters</h1>
+<p class="lead"><span class="pill">T16</span> value from the submitted Table 16 · <span class="pill new">NEW</span> introduced in the corrected model (typical of a B-segment hydraulic gear; to be measured).</p>
+<div class="card tablewrap"><table>
+<tr><th>Symbol</th><th>Value</th><th>Unit</th><th>Source</th><th style="text-align:left">Quantity</th></tr>
+{% for n,v,u,s,d in params %}
+<tr><td><code>{{ n }}</code></td><td>{{ '%.4g'|format(v) }}</td><td>{{ u }}</td>
+<td><span class="pill {{ 'new' if s=='NEW' else '' }}">{{ s }}</span></td><td style="text-align:left;white-space:normal">{{ d }}</td></tr>
+{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Steering Health Workbench{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="{{ url_for('home') }}">Steering Health Workbench</a>
+    <nav>
+      <a href="{{ url_for('simulate_page') }}">Simulate</a>
+      <a href="{{ url_for('chain_page') }}">Measurement chain</a>
+      <a href="{{ url_for('results_page') }}">Corrected results</a>
+      <a href="{{ url_for('rig_page') }}">Rig data</a>
+      <a href="{{ url_for('validation_page') }}">Validation</a>
+      <a href="{{ url_for('params') }}">Parameters</a>
+      <a href="{{ url_for('code_page') }}">Code</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+{% block body %}{% endblock %}
+</main>
+<footer class="wrap">
+  Hydraulic rack-and-pinion steering, 1996 SEAT Ibiza (6K) configuration · corrected model ·
+  solver: {{ 'numba RK4, 20 kHz' if have_numba else 'pure-Python RK4, 20 kHz (slow)' }}
+</footer>
+</body>
+</html>

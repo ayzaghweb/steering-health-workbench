@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Simulate</h1>
+<p class="lead">Choose a manoeuvre and the faults to inject; the healthy unit is run alongside for comparison.</p>
+<form method="post" class="card">
+  <div class="grid">
+    <div>
+      <label>Manoeuvre</label>
+      <select name="manoeuvre">
+      {% for k,(v,fn,T,desc) in manoeuvres.items() if k!='sweep' %}
+        <option value="{{k}}" {{ 'selected' if form.get('manoeuvre', 'step600')==k else '' }}>{{ desc }} ({{ v|int }} m/s)</option>
+      {% endfor %}
+      </select>
+    </div>
+  </div>
+  <h3>Faults</h3>
+  <div class="grid">
+  {% for key,label,unit,dflt,conv in faults %}
+    <div class="inline">
+      <input type="checkbox" name="on_{{key}}" id="on_{{key}}" {{ 'checked' if form.get('on_'+key) else '' }}>
+      <label for="on_{{key}}" style="margin:0;flex:1">{{ label }}</label>
+      <input type="number" step="any" name="sev_{{key}}" value="{{ form.get('sev_'+key, dflt) }}"> <span class="note">{{ unit }}</span>
+    </div>
+  {% endfor %}
+  </div>
+  <details style="margin-top:12px"><summary>Override model parameters (SI units, blank = default)</summary>
+    <div class="grid">
+    {% for n in ['pmax','Kv','Qp','x0','pm','m_r','Fc_r','Iw','Mc_kp','k_link','k_scrub','M_scrub','t_trail','Cf','Cr'] %}
+      <div><label>{{ n }}</label><input type="text" name="p_{{n}}" value="{{ form.get('p_'+n,'') }}"></div>
+    {% endfor %}
+    </div>
+  </details>
+  <p><button type="submit">Run</button> <span class="note">a run takes about a second with numba, longer without</span></p>
+</form>
+
+{% if result %}
+<div class="card">
+  <h2 style="margin-top:0">{{ result.label }}</h2>
+  <p class="note">{{ result.desc|join(', ') if result.desc else 'no faults selected' }} · {{ '%.1f'|format(result.elapsed) }} s</p>
+  <div class="tablewrap"><table>
+    <tr><th>Quantity</th><th>healthy</th><th>with faults</th><th>change</th></tr>
+    {% for r in result.summary %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+  {% if result.indices %}
+  <h3>Weave indices</h3>
+  <div class="tablewrap"><table><tr><th>Index</th><th>healthy</th><th>with faults</th></tr>
+  {% for r in result.indices %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</table></div>
+  {% endif %}
+  <p><img class="plot" src="data:image/png;base64,{{ result.png }}" alt="time histories"></p>
+</div>
+{% endif %}
+{% endblock %}
