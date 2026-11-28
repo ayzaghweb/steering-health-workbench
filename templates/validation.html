@@ -36,7 +36,7 @@
   <p class="note">The full model is driven by the measured steering angle. NRMSE, peak error and correlation per channel.</p>
   <label>Record (CSV: t, dsw_deg, Tsw, pL_bar, FL, FR)</label><input type="file" name="rec" accept=".csv" required>
   <label>Manoeuvre</label>
-  <select name="manoeuvre">{% for k,m in manoeuvres.items() %}{% if k != 'sweep' %}<option value="{{ k }}" {{ 'selected' if k=='parking' }}>{{ k }} — {{ m[3] }}</option>{% endif %}{% endfor %}</select>
+  <select name="manoeuvre">{% for k,m in manoeuvres.items() %}{% if k != 'sweep' %}<option value="{{ k }}" {{ 'selected' if k=='parking' }}>{{ k }}: {{ m[3] }}</option>{% endif %}{% endfor %}</select>
   <label>Speed (m/s; blank = column v_mps or the manoeuvre's speed; 0 on the stand)</label><input type="text" name="speed" placeholder="0">
   <details><summary>use identified parameters</summary>
     <label>p<sub>max</sub> (bar)</label><input type="text" name="p_pmax">
