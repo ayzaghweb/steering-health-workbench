@@ -14,7 +14,9 @@ steering health-monitoring study.
 
 core/model.py       plant model (numba RK4, 20 kHz)
 core/manoeuvres.py  prescribed steering inputs
-core/indices.py     AR, H, phi, S, ER, sigma
+core/indices.py     AR, H, phi, S, ER_oc, ER_ss (six indices)
+core/bla.py         best linear approximation from a periodic odd multisine:
+                    separates measurement noise from nonlinear distortion
 core/chain.py       bridge, noise budget, quantisation
 core/analysis.py    every result of the paper
 core/latex.py       LaTeX tables
