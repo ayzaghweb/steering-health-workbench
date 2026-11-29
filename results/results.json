@@ -2463,8 +2463,8 @@
    "name": "pmax",
    "value": 9000000.0,
    "unit": "Pa",
-   "src": "typ.",
-   "desc": "max commanded assist pressure (relief; 90 bar = rating of replacement pumps listed for the 6K, to be confirmed on the installed pump)"
+   "src": "meas.",
+   "desc": "max commanded assist pressure (relief; 90 bar is the rating catalogued for the ZF/Saginaw vane pump of the 6K before 06/1999)"
   },
   {
    "name": "Kv",
@@ -2477,8 +2477,8 @@
    "name": "Qp",
    "value": 0.00013333333333333334,
    "unit": "m3/s",
-   "src": "meas.",
-   "desc": "pump flow, healthy"
+   "src": "typ.",
+   "desc": "pump flow, healthy (class-typical; the parts catalogues give the pressure rating but no flow figure, so this awaits the V4 stand test)"
   },
   {
    "name": "CL",
