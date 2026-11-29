@@ -1,13 +1,26 @@
 {
   "title": "Steering Health Workbench: plant model, measurement chain and diagnosis for hydraulic steering health monitoring",
   "upload_type": "software",
-  "version": "1.0.0",
-  "description": "Code that reproduces every table and figure of the article 'From Microstrain to Diagnosis: A Measurement-Chain and Signal-Processing Study of Hydraulic Steering Health Monitoring': corrected hydraulic rack-and-pinion plant model (RK4, 20 kHz), strain-gauge measurement chain and noise budget, spectral estimation and coherence gating, health indices, LDA identification (single and combined faults), rig validation tools and a Flask workbench. All results are generated deterministically from seeded simulations.",
+  "version": "1.1.0",
+  "description": "Code that reproduces every table and figure of the article 'From Microstrain to Diagnosis: A Measurement-Chain and Signal-Processing Study of Hydraulic Steering Health Monitoring': corrected hydraulic rack-and-pinion plant model (RK4, 20 kHz), strain-gauge measurement chain and noise budget, spectral estimation and a periodic-multisine best-linear-approximation estimator that separates measurement noise from nonlinear distortion, health indices, LDA identification (single and combined faults), rig validation tools and a Flask workbench. All results are generated deterministically from seeded simulations.",
   "creators": [
-    {"name": "Elzagh, Ayman", "affiliation": "Arab Academy for Science, Technology & Maritime Transport, Egypt"},
-    {"name": "Khairy, Mayada", "affiliation": "Computers and Systems Department, Electronics Research Institute, Cairo, Egypt"}
+    {
+      "name": "Elzagh, Ayman",
+      "affiliation": "Arab Academy for Science, Technology & Maritime Transport, Egypt"
+    },
+    {
+      "name": "Khairy, Mayada",
+      "affiliation": "Computers and Systems Department, Electronics Research Institute, Cairo, Egypt"
+    }
   ],
-  "keywords": ["hydraulic power steering", "strain gauge", "measurement chain", "condition monitoring", "fault detection", "signal processing"],
+  "keywords": [
+    "hydraulic power steering",
+    "strain gauge",
+    "measurement chain",
+    "condition monitoring",
+    "fault detection",
+    "signal processing"
+  ],
   "language": "eng",
   "access_right": "open"
 }
