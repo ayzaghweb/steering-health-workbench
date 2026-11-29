@@ -18,6 +18,7 @@ _SUB = [
     (r"dAR \%", r"$\Delta A_R$ \%"), (r"dH \%", r"$\Delta H$ \%"), (r"dphi (deg)", r"$\Delta\phi$ (deg)"),
     (r"& sigma \%", r"& $\sigma$ \%"), (r"sigma = pump", r"$\sigma$ = pump"), (r"|H| (N/rad)", r"$|H|$ (N/rad)"),
     (r"\%\%", r"\%"),
+    (r"peak/sqrt(2)", r"$\hat{x}/\sqrt{2}$"),
     (r"+/-", r"$\pm$"),
 ]
 

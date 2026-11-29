@@ -35,7 +35,7 @@ def short(m):
 def all_tables(R):
     T = {}
     T["baseline"] = _mk(
-        "Baseline characterisation (replaces Table 8)",
+        "Baseline characterisation",
         "Baseline characterisation across manoeuvres, corrected model (left tie rod).", "tab:baseline",
         ["Manoeuvre", "v (m/s)", "F_max (N)", "eps_max (ue)", "T_max (N m)", "p_max (bar)"],
         [[r["manoeuvre"], f"{r['v']:.0f}", f"{r['Fmax']:.0f}", f"{r['eps']:.1f}", f"{r['Tmax']:.1f}",
@@ -43,21 +43,21 @@ def all_tables(R):
 
     ch = R["chain"]
     T["bridges"] = _mk(
-        "Bridge configurations and achievable SNR (replaces Tables 2-3)",
-        "Bridge sensitivity, analogue noise floor (100 Hz, 8 nV/sqrt(Hz)) and SNR of the peak signal per manoeuvre. "
+        "Bridge configurations and achievable SNR",
+        "Bridge sensitivity, analogue noise floor (100 Hz, 8 nV/sqrt(Hz)) and SNR per manoeuvre, taken as the rms of the peak signal, peak/sqrt(2), over the floor. "
         "k = Vout/(Vex G eps_axial) for an axial member.", "tab:bridges",
         ["Bridge", "k", "S (uV/ue)", "floor (ue rms)"] + [short(m) + " SNR (dB)" for m in ch["bridges"][0]["snr"]],
-        [[b["bridge"].replace("_", " "), f"{b['k']:.3f}", f"{b['S']:.2f}", f"{b['floor']:.4f}"] +
+        [[{"quarter": "quarter", "half_poisson": "half, Poisson", "half_opposed": "half, opposed", "full_axial": "full, opposed axial"}.get(b["bridge"], b["bridge"].replace("_", " ")), f"{b['k']:.3f}", f"{b['S']:.2f}", f"{b['floor']:.4f}"] +
          [f"{v:.1f}" for v in b["snr"].values()] for b in ch["bridges"]],
-        note="Only the opposed half bridge and the full bridge reject bending; the axial+Poisson half bridge of the "
-             "submitted manuscript does not.")
+        note="Only the opposed half bridge and the full bridge reject bending; the axial+Poisson half bridge and "
+             "the quarter bridge do not.")
     T["budget"] = _mk(
-        "Input-referred noise budget, full bridge (replaces Table 2)",
+        "Input-referred noise budget, full bridge",
         "Input-referred noise budget, full bridge (k = 0.65), 100 Hz, Ga = 5000, 18-bit converter over 20 V.",
         "tab:budget", ["Source", "nV rms", "ue rms", "power %"],
         [[r["source"], f"{r['nV']:.2f}", f"{r['ue']:.5f}", f"{r['power_pct']:.2f}"] for r in ch["budget_full"]["rows"]])
     T["bits"] = _mk(
-        "Bits required against conditioning gain (replaces Table 5)",
+        "Bits required against conditioning gain",
         "Converter resolution at which quantisation noise equals (or is one third of) the analogue floor, "
         "full bridge, 20 V span. Max signal in this study: %.0f ue." % ch["max_strain"], "tab:bits",
         ["Ga", "full scale (ue)", "bits, q-noise = floor", "bits, q-noise = floor/3"],
@@ -74,40 +74,53 @@ def all_tables(R):
                      f"{h['fn']:.1f}" if h else "-", f"{h['zeta']:.3f}" if h else "-",
                      "/".join(h["dominant"]) if h else "-", f"{o['eq']['pL_bar']:.1f}"])
     T["eigen"] = _mk(
-        "Compliance mode from the linearised coupled model (replaces Table 7)",
+        "Compliance mode from the linearised coupled model",
         "Hydraulic compliance mode: paper estimate (kh/me, me = 625 kg) against the eigenvalues of the "
         "linearised coupled model (rack, two-chamber hydraulics, torsion bar, wheels, links, load).", "tab:eigen",
-        ["Operating point", "air %", "fn paper (Hz)", "fn coupled (Hz)", "zeta", "dominant states", "p_L (bar)"], rows,
+        ["Operating point", "air %", "fn single-mass (Hz)", "fn coupled (Hz)", "zeta", "dominant states", "p_L (bar)"], rows,
         note="Linearised with sliding friction (zero slope); the mode is identified by its eigenvector.")
 
-    c = R["coherence"]
+    b = R["bla"]
     T["coherence"] = _mk(
-        "Transfer function and coherence under a 60 s log sweep (replaces Table 6)",
-        "H1 from steering angle to tie-rod force at 0.5 Hz and coherence gate (fraction of excited bins in "
-        "0.2-5 Hz with gamma^2 > 0.9; 20 s segments, 0.05 Hz resolution) for three sweep amplitudes.", "tab:coh",
-        ["Condition", "amp (deg)", "|H| (N/rad)", "phase (deg)", "gamma^2 @0.5 Hz", "gate %", "median gamma^2", "bins"],
-        [[r["case"], f"{r['amp']:.0f}", f"{r['H_05']:.0f}", f"{r['ph_05']:.1f}", f"{r['g2_05']:.3f}",
-          f"{r['gate']:.0f}", f"{r['median_g2']:.3f}", r["n_bins"]] for r in c["sweep"]])
+        "Best linear approximation from a periodic multisine",
+        "Odd random-phase multisine, 0.2-5.0 Hz on a 0.1 Hz grid, M = 4 phase realisations of P = 6 periods "
+        "each, so the coherence column carries M*P = 24 genuine averages at every excited line. |G|/healthy "
+        "is the median BLA magnitude relative to the healthy unit at the same amplitude. NL and noise are "
+        "the median nonlinear-distortion and noise levels relative to |G|, referred to one realisation. "
+        "n/a marks a unit whose rack never leaves the free play, so there is no linear response to describe.",
+        "tab:coh",
+        ["Case", "amp (deg)", "|G| / healthy", "NL (dB)", "noise (dB)", "coherence", "averages"],
+        [[r["case"], f"{r['amp']:.0f}", f"{r['resp']:.2f}",
+          "n/a" if r["nl_db"] is None else f"{r['nl_db']:+.1f}",
+          "n/a" if r["noise_db"] is None else f"{r['noise_db']:+.1f}",
+          f"{r['g2_periods']:.3f}", r["n_avg"]] for r in b["rows"]],
+        note="The scatter of the frequency response is dominated by nonlinear distortion, not by noise, in "
+             "every case including the healthy unit, so coherence stays high while the distortion level "
+             "varies over 18 dB. Coherence alone cannot separate the two.")
 
     T["signature"] = _mk(
-        "Signature matrix, nominal unit (replaces Table 10)",
-        "Index changes relative to the healthy unit. ER_oc on the weave, ER_ss on the 600 deg/s step, "
-        "sigma = pump-starved fraction of the step.", "tab:sig",
-        ["Fault", "dAR %", "dH %", "dphi (deg)", "S", "ER_oc", "ER_ss", "sigma %"],
+        "Signature matrix, nominal unit",
+        "Index changes relative to the healthy unit. ER_oc on the weave, ER_ss on the 600 deg/s step. "
+        "The last column is the modelled starved fraction of the step, reported for interpretation only: "
+        "it is read from the solver state, not from the measured channels, and is not a feature.", "tab:sig",
+        ["Fault", "dAR %", "dH %", "dphi (deg)", "S", "ER_oc", "ER_ss", "starved % (model)"],
         [[r["fault"], f"{r['dAR']:+.1f}", f"{r['dH']:+.1f}", f"{r['dphi']:+.2f}", f"{r['S']:.3f}",
-          f"{r['ERoc']:.2f}", f"{r['ERss']:.2f}", f"{r['sigma']:.1f}"] for r in R["signature_nominal"]])
+          f"{r['ERoc']:.2f}", f"{r['ERss']:.2f}", f"{r['starved']:.1f}"] for r in R["signature_nominal"]])
 
     P = R["population"]
     T["healthy"] = _mk(
-        "Healthy population statistics (replaces Table 13)",
+        "Healthy population statistics",
         "Healthy population (N = %d units with unit-to-unit spread), 3-sigma limits and observed exceedances." % P["n"]["healthy"],
         "tab:healthy", ["Index", "mean", "sd", "lower 3sd", "upper 3sd", "exceedances", "Shapiro p"],
-        [[r["index"], f"{r['mean']:.4g}", f"{r['sd']:.3g}", f"{r['thr_lo']:.4g}", f"{r['thr_hi']:.4g}",
+        [[r["index"], f"{r['mean']:.4g}", f"{r['sd']:.3g}",
+          "0 (one-sided)" if r["index"] == "S" else f"{r['thr_lo']:.4g}", f"{r['thr_hi']:.4g}",
           f"{r['fa_count']} / {r['n']}", f"{r['shapiro_p']:.3f}" if r["shapiro_p"] is not None else "-"]
          for r in P["healthy"]],
-        note="Zero exceedances out of N bound the false-alarm rate below 1-0.05^(1/N) at 95 % confidence.")
+        note="Zero exceedances out of N bound the false-alarm rate below 1-0.05^(1/N) at 95 % confidence. "
+             "S = 2|FL-FR|/(FL+FR) is non-negative by construction, so mu-3sigma falls below the attainable "
+             "range and only the upper limit is used; the exceedance count for S is likewise one-sided.")
     T["detection"] = _mk(
-        "Separability and detection at fixed false-alarm rate (replaces Table 11)",
+        "Separability and detection at fixed false-alarm rate",
         "Best single index per fault, d' with pooled variance, empirical and binormal AUC, and empirical Pd "
         "at Pfa = 1 % and 5 % (threshold from the healthy population only), plus the Mahalanobis GLRT.",
         "tab:det", ["Fault", "index", "d'", "AUC emp", "AUC binormal", "Pd@1%", "Pd@5%", "GLRT Pd@1%"],
@@ -115,9 +128,9 @@ def all_tables(R):
           f"{r['pd1']:.2f}", f"{r['pd5']:.2f}", f"{r['pd1_glrt']:.2f}"] for r in P["detection"]])
     labs = P["labels"]
     T["confusion"] = _mk(
-        "Fault identification, held-out units (replaces Table 12)",
+        "Fault identification, held-out units",
         "Confusion matrix on held-out simulated units (nearest class mean, pooled within-class covariance); "
-        "accuracy %.1f %%." % (100 * P["accuracy"]), "tab:conf",
+        "accuracy %.1f %%. Rows are counts out of 100 held-out units per class." % (100 * P["accuracy"]), "tab:conf",
         ["True / Est."] + labs, [[labs[i]] + row for i, row in enumerate(P["confusion"])])
     T["combined"] = _mk(
         "Combined faults seen by a single-fault classifier",
@@ -135,7 +148,7 @@ def all_tables(R):
             "tab:confcomb", ["True / Est."] + L, [[L[i]] + row for i, row in enumerate(cc["confusion"])])
     pr = R["pump_rate"]
     T["pump"] = _mk(
-        "Peak column torque against steering rate and pump flow loss (replaces Table 9)",
+        "Peak column torque against steering rate and pump flow loss",
         "Peak column torque (N m) and pump-starved time (%%) for 90 deg step steers at 15 m/s. Starvation "
         "thresholds Qp/(Ap rp): %s deg/s." % ", ".join(f"{x:.0f}" for x in pr["threshold_dps"]), "tab:pump",
         ["flow loss %"] + [f"{r} deg/s" for r in pr["rates"]],
@@ -178,10 +191,13 @@ def all_tables(R):
             ["Manoeuvre", "peak (N m)", "mean |M| (N m)", "rms (N m)"],
             [[r["manoeuvre"], f"{r['peak']:.1f}", f"{r['mean']:.1f}", f"{r['rms']:.1f}"] for r in R["mkp"]])
         T["coh_noise"] = _mk(
-            "Coherence gate against measurement noise, 10 deg sweep (R1-6b)",
-            "Coherence gate and median coherence for added white noise on the tie-rod force channel.", "tab:cohnoise",
-            ["Condition", "noise (N rms)", "noise (ue rms)", "gate %", "median gamma^2"],
-            [[r["case"], f"{r['noise_N']:.0f}", f"{r['noise_ue']:.2f}", f"{r['gate']:.0f}", f"{r['median_g2']:.3f}"]
+            "Noise robustness of the distortion estimate",
+            "White noise added to the tie-rod force channel at the 10 deg multisine. The estimated noise "
+            "level follows the added noise; the distortion estimate is unchanged until the noise reaches it.",
+            "tab:cohnoise", ["Case", "added noise (N)", "added noise (ue)", "NL (dB)", "noise (dB)"],
+            [[r["case"], f"{r['noise_N']:.0f}", f"{r['noise_ue']:.3f}",
+              "n/a" if r["nl_db"] is None else f"{r['nl_db']:+.1f}",
+              "n/a" if r["noise_db"] is None else f"{r['noise_db']:+.1f}"]
              for r in R["coherence_noise"]])
         ce = R["chain_extra"]
         T["enbw"] = _mk(
@@ -221,7 +237,7 @@ def all_tables(R):
         L = R.get("lhs")
         if L: T["lhs"] = _mk(
             "Global sensitivity of the signatures (R1-11)",
-            "Latin-hypercube sample of %d parameter sets, all 11 NEW parameters jointly within +/-20 %%: median, 5-95 %% "
+            "Latin-hypercube sample of %d parameter sets, all 13 varied parameters jointly within +/-20 %%: median, 5-95 %% "
             "range and share of samples with the sign of the median. Coupled mode at 2 %% air: %.1f-%.1f Hz."
             % (L["n"], L["fn_air2"]["min"], L["fn_air2"]["max"]), "tab:lhs",
             ["fault", "index", "median", "5 %", "95 %", "same sign %"],
@@ -229,15 +245,15 @@ def all_tables(R):
              for r in L["rows"]])
     if "warning" in R:
         T["warning"] = _mk(
-            "Warning margin: alert level against functional limit (replaces Table 14)",
+            "Warning margin: alert level against functional limit",
             "Alert: first severity at which an index leaves the healthy band (one-sided 1 %% of the healthy spread). "
             "Functional limit: first severity at which driver effort (ER_oc or ER_ss) reaches 1.5.", "tab:warn",
             ["Degradation", "alert at", "alert index", "functional limit", "margin (x)"],
             [[w["fault"], w["alert"], w["index"], w["limit"] if w["limit"] is not None else "not reached",
               f"{w['ratio']:.1f}" if w["ratio"] else "> scanned range"] for w in R["warning"]])
     T["params"] = _mk(
-        "Model parameters (replaces Table 16)",
-        "Model parameters. T16: value of the submitted Table 16; NEW: value introduced in the corrected model.",
+        "Model parameters",
+        "Provenance: measured or taken from the vehicle and component data (meas.), or a value typical of the vehicle class (typ.).",
         "tab:params", ["Symbol", "Value", "Unit", "Source", "Quantity"],
         [[p["name"], f"{p['value']:.4g}", p["unit"], p["src"], p["desc"]] for p in R["params"]],
         align="lllll")

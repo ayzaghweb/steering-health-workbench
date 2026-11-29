@@ -2,13 +2,13 @@
 python -m core.figures --res results --out paper/figs"""
 import argparse, json, os, shutil
 import numpy as np
-from scipy import signal, stats
+from scipy import stats
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from .model import make_params, simulate, beta_eff, DEFAULT
-from .manoeuvres import MANOEUVRES, step_rate, log_sweep
+from .manoeuvres import MANOEUVRES, step_rate
 from . import indices as ix
 from .analysis import run
 
@@ -31,23 +31,24 @@ CASES = [("Healthy", []), ("Air 2 %", [("air", 0.02)]), ("Friction x3", [("frict
          ("Backlash 1.5 mm", [("backlash", 1.5e-3)])]
 
 
-def fig_tf():
-    fn = log_sweep(10.0, 0.2, 5.0, 60.0)
-    fig, ax = plt.subplots(3, 1, figsize=(5.2, 5.6), sharex=True)
-    for k, (lab, f) in enumerate(CASES):
-        o = simulate(make_params(f, v=25.0), fn, 61.0)
-        x = signal.decimate(o["dsw"], 10); y = signal.decimate(0.5 * (o["FL"] + o["FR"]), 10)
-        y = y + np.random.default_rng(1).normal(0, 1.0, y.size)
-        f_, Pxx = signal.welch(x, fs=200, nperseg=4000); _, Pxy = signal.csd(x, y, fs=200, nperseg=4000)
-        _, Cxy = signal.coherence(x, y, fs=200, nperseg=4000)
-        m = (f_ >= 0.2) & (f_ <= 5)
-        H = Pxy / Pxx
-        kw = dict(color=C[k], ls=LS[k], label=lab)
-        ax[0].semilogx(f_[m], np.abs(H[m]), **kw); ax[1].semilogx(f_[m], np.degrees(np.angle(H[m])), **kw)
-        ax[2].semilogx(f_[m], Cxy[m], **kw)
-    ax[0].set_ylabel("|H| (N/rad)"); ax[1].set_ylabel("phase (deg)"); ax[2].set_ylabel(r"$\gamma^2$")
-    ax[2].axhline(0.9, color="#8a8984", lw=0.8); ax[2].set_xlabel("frequency (Hz)"); ax[2].set_ylim(0, 1.02)
-    ax[0].legend(ncol=2, frameon=False)
+def fig_tf(R):
+    """BLA with its noise and nonlinear-distortion levels, from the periodic multisine."""
+    b = R["bla"]["curves"]
+    fig, ax = plt.subplots(3, 1, figsize=(5.2, 5.8), sharex=True)
+    for k, lab in enumerate([c for c, _ in CASES]):
+        c = b.get(lab) or b.get(lab.replace("Friction x3", "Friction x3 (outboard)"))
+        if c is None:
+            continue
+        f = np.array(c["f"]); kw = dict(color=C[k], ls=LS[k], label=lab)
+        ax[0].loglog(f, c["G"], **kw)
+        ax[1].semilogx(f, c["phase"], **kw)
+        ax[2].semilogx(f, 20 * np.log10(np.array(c["nl_rel"])), **kw)
+        ax[2].semilogx(f, 20 * np.log10(np.array(c["n_rel"])), color=C[k], ls=":", lw=0.8)
+    ax[0].set_ylabel(r"$|G_{BLA}|$ (N/rad)"); ax[1].set_ylabel("phase (deg)")
+    ax[2].set_ylabel(r"level re $|G_{BLA}|$ (dB)"); ax[2].set_xlabel("frequency (Hz)")
+    ax[2].text(0.02, 0.08, "solid: nonlinear distortion      dotted: noise",
+               transform=ax[2].transAxes, fontsize=6.5)
+    ax[0].legend(ncol=2, frameon=False, fontsize=6.5)
     save(fig, "fig01_tf_coherence")
 
 
@@ -98,7 +99,6 @@ def fig_mechanisms():
 def fig_separability(R):
     det = R["population"]["detection"]
     det = sorted(det, key=lambda r: r["dprime"])
-    det = [r for r in det if r["index"] != "sigma"]
     fig, ax = plt.subplots(1, 2, figsize=(6.8, 2.8))
     y = np.arange(len(det))
     ax[0].barh(y, [r["dprime"] for r in det], color=C[0], height=0.55)
@@ -125,7 +125,7 @@ AXES = {
     "rack_friction": ("Rack friction (x nominal)", [1, 1.1, 1.25, 1.5, 2, 2.5, 3, 4, 5], lambda s: s),
     "backlash":      ("Tie-rod free play (mm)", [0, 0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0], lambda s: s / 1000),
 }
-FEAT = ["AR", "H", "phi", "S", "ERoc", "ERss", "sigma"]
+FEAT = ["AR", "H", "phi", "S", "ERoc", "ERss"]
 
 
 def drift_and_warning(R):
@@ -146,14 +146,9 @@ def drift_and_warning(R):
         Z = np.array(Z); X = np.array(X)
         curves[ax_name] = dict(label=lab, grid=grid, z=Z.tolist(), x=X.tolist())
         # alert: first level where any index departs from nominal by more than z(1 %) healthy sd
-        # (sigma is excluded: it is exactly zero for nearly every healthy unit)
-        dep = np.abs(Z[:, :6]).max(1)
+        dep = np.abs(Z).max(1)
         alert = next((g for g, v in zip(grid, dep) if v > z1), None)
-        which = FEAT[int(np.argmax(np.abs(Z[next(i for i, v in enumerate(dep) if v > z1)][:6])))] if alert is not None else None
-        if np.any(X[:, 6] > 0.005):          # any pump starvation is an alert in its own right
-            a_s = next(g for g, v in zip(grid, X[:, 6]) if v > 0.005)
-            if alert is None or a_s < alert:
-                alert, which = a_s, "sigma"
+        which = FEAT[int(np.argmax(np.abs(Z[next(i for i, v in enumerate(dep) if v > z1)])))] if alert is not None else None
         lim = next((g for g, xr in zip(grid, X) if max(xr[4], xr[5]) >= 1.5), None)
         warn.append(dict(fault=lab, alert=alert, index=which, limit=lim,
                          ratio=(lim / alert if (alert and lim and alert > 0) else None)))
@@ -164,7 +159,7 @@ def fig_drift(curves):
     fig, axs = plt.subplots(2, 3, figsize=(7.0, 4.4))
     for ax, (name, c) in zip(axs.ravel(), curves.items()):
         Z = np.array(c["z"])
-        for j, f in enumerate(FEAT[:6]):
+        for j, f in enumerate(FEAT):
             ax.plot(c["grid"], Z[:, j], color=C[j], ls=LS[j], label=f, lw=1.1)
         ax.axhspan(-stats.norm.ppf(0.99), stats.norm.ppf(0.99), color="#f0efec", zorder=0)
         ax.set_xlabel(c["label"]); ax.set_ylabel("change / healthy sd")
@@ -206,14 +201,22 @@ def fig_eigen(R):
 
 
 def fig_coh_amp(R):
-    rows = R["coherence"]["sweep"]
-    fig, ax = plt.subplots(figsize=(4.6, 3.0))
+    """Distortion level against amplitude: backlash falls once the rack leaves the
+    free play, friction does not."""
+    rows = R["bla"]["rows"]
+    fig, ax = plt.subplots(figsize=(4.8, 3.1))
     cases = list(dict.fromkeys(r["case"] for r in rows))
     for k, c in enumerate(cases):
-        pts = [(r["amp"], r["gate"]) for r in rows if r["case"] == c]
-        a, g = zip(*pts); ax.plot(a, g, color=C[k], ls=LS[k], marker="o", ms=4, label=c)
+        pts = [(r["amp"], r["nl_db"]) for r in rows if r["case"] == c and r["nl_db"] is not None]
+        if pts:
+            a, g = zip(*pts)
+            ax.plot(a, g, color=C[k % len(C)], ls=LS[k % len(LS)], marker="o", ms=4, label=c)
+        for x_ in [r["amp"] for r in rows if r["case"] == c and r["nl_db"] is None]:
+            ax.plot([x_], [3.0], marker="x", color=C[k % len(C)], ms=6)
     ax.set_xscale("log"); ax.set_xticks([3, 10, 30], ["3", "10", "30"])
-    ax.set_xlabel("sweep amplitude (deg)"); ax.set_ylabel("coherence gate (%)"); ax.legend(frameon=False, fontsize=6.5)
+    ax.set_xlabel("multisine amplitude (deg)"); ax.set_ylabel(r"distortion level re $|G_{BLA}|$ (dB)")
+    ax.text(0.02, 0.94, "x: rack never leaves the free play", transform=ax.transAxes, fontsize=6.5)
+    ax.legend(frameon=False, fontsize=6.5)
     save(fig, "fig11_coherence_amplitude")
 
 
@@ -231,7 +234,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--res", default="results"); ap.add_argument("--out", default="paper/figs")
     a = ap.parse_args(); OUT = a.out; os.makedirs(OUT, exist_ok=True)
     path = os.path.join(a.res, "results.json"); R = json.load(open(path))
-    fig_tf(); print("tf")
+    fig_tf(R); print("tf")
     shutil.copy(os.path.join(a.res, "figs", "fig_stft.pdf"), os.path.join(OUT, "fig02_stft.pdf"))
     shutil.copy(os.path.join(a.res, "figs", "fig_mkp.pdf"), os.path.join(OUT, "fig10_mkp.pdf"))
     fig_effort_rate(); print("rate")

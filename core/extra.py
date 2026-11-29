@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from .model import make_params, simulate, DEFAULT, FAULTS
-from .manoeuvres import MANOEUVRES, step_rate, log_sweep
+from .manoeuvres import MANOEUVRES, step_rate
 from . import indices as ix
 from .chain import noise_budget, bridge_k, full_scale_ue
 from .analysis import modes_at, SENS_PARAMS, unit_params, run
@@ -67,22 +67,18 @@ def transient_study():
 
 # ------------------------------------------------ R1-6b: coherence against measurement noise
 def coherence_noise():
-    rng = np.random.default_rng(7)
-    fn = log_sweep(10.0, 0.2, 5.0, 60.0)
+    """Noise robustness of the BLA split: added white noise on the force channel must
+    raise the estimated noise level and leave the distortion estimate alone."""
+    from .bla import bla
     rows = []
     for lab, f in [("Healthy", []), ("Backlash 1.5 mm", [("backlash", 1.5e-3)]),
                    ("Friction x3 (outboard)", [("friction", 3)])]:
-        o = simulate(make_params(f, v=25.0), fn, 61.0)
-        x = signal.decimate(o["dsw"], 10)
-        y0 = signal.decimate(0.5 * (o["FL"] + o["FR"]), 10)
         for sd in [1.0, 10.0, 30.0, 100.0]:
-            y = y0 + rng.normal(0, sd, y0.size)
-            f_, C = signal.coherence(x, y, fs=200, nperseg=4000)
-            _, Pxx = signal.welch(x, fs=200, nperseg=4000)
-            band = (f_ >= 0.2) & (f_ <= 5.0)
-            exc = band & (Pxx > Pxx[band].max() * 1e-3)
-            rows.append(dict(case=lab, noise_N=sd, noise_ue=sd / (DEFAULT["E"] * DEFAULT["A_tie"]) * 1e6,
-                             gate=float(100 * np.mean(C[exc] > 0.9)), median_g2=float(np.median(C[exc]))))
+            b = bla(f, 10.0, M=4, P=6, noise_N=sd)
+            rows.append(dict(case=lab, noise_N=sd,
+                             noise_ue=sd / (DEFAULT["E"] * DEFAULT["A_tie"]) * 1e6,
+                             nl_db=b["nl_db"], noise_db=b["noise_db"]))
+            print("  ", lab, sd, b["nl_db"], b["noise_db"], flush=True)
     return rows
 
 
@@ -189,7 +185,7 @@ def sens_dprime(nh=60, nf=30):
     return rows
 
 
-def lhs_signs(n=40):
+def lhs_signs(n=120):
     rng = np.random.default_rng(11)
     P = SENS_PARAMS
     U = (rng.permuted(np.tile(np.arange(n), (len(P), 1)), axis=1).T + rng.random((n, len(P)))) / n

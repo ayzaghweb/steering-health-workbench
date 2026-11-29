@@ -270,8 +270,9 @@ def detection_and_identification(n_healthy=400, n_fault=200, n_det=200):
         r["shapiro_p"] = float(stats.shapiro(Hh[:, j])[1]) if np.std(Hh[:, j]) > 0 else None
 
     # detection: best single index + Mahalanobis GLRT; thresholds from healthy only
-    S0 = np.cov(Hh.T) + np.diag((sd0 * 1e-3 + 1e-12)**2)
+    S0 = np.cov(Hh.T) + np.diag((sd0 * 1e-3)**2)
     S0i = np.linalg.inv(S0)
+    cond0 = float(np.linalg.cond(S0))
     def maha(X):
         Z = X - mu0
         return np.sqrt(np.einsum("ni,ij,nj->n", Z, S0i, Z))
@@ -293,7 +294,7 @@ def detection_and_identification(n_healthy=400, n_fault=200, n_det=200):
         auc = float(np.mean(h1[:, None] > h0[None, :]) + 0.5 * np.mean(h1[:, None] == h0[None, :]))
         lam1 = maha(X)
         pdg = {a: float(np.mean(lam1 > np.quantile(lam0, 1 - a))) for a in (0.01, 0.05)}
-        det_rows.append(dict(fault=c, index=F[j], dprime=float(dp), auc_emp=auc,
+        det_rows.append(dict(fault=c, index=F[j], dprime=float(dp), auc_emp=auc, cond=cond0,
                              auc_binormal=float(stats.norm.cdf(dp / np.sqrt(2))),
                              pd1=pd[0.01], pd5=pd[0.05], pd1_glrt=pdg[0.01], pd5_glrt=pdg[0.05]))
 
@@ -323,8 +324,7 @@ def detection_and_identification(n_healthy=400, n_fault=200, n_det=200):
     for c in names:
         m = cls[c].mean(0)
         sig.append(dict(fault=c, dAR=float(100 * (m[0] / mu0[0] - 1)), dH=float(100 * (m[1] / mu0[1] - 1)),
-                        dphi=float(m[2] - mu0[2]), S=float(m[3]), ERoc=float(m[4]), ERss=float(m[5]),
-                        sigma=float(100 * m[6])))
+                        dphi=float(m[2] - mu0[2]), S=float(m[3]), ERoc=float(m[4]), ERss=float(m[5])))
     classifier = dict(labels=names, scale=scale.tolist(), means=M.tolist(), Swi=Swi.tolist(),
                       mu0=mu0.tolist(), S0i=S0i.tolist(), lam0_q99=float(np.quantile(lam0, 0.99)),
                       lam0_q95=float(np.quantile(lam0, 0.95)), features=F)
@@ -345,14 +345,17 @@ def signature_nominal():
                    ("Backlash 1.5 mm", [("backlash", 1.5e-3)]), ("Friction x3 (outboard)", [("friction", 3)]),
                    ("Rack friction x3", [("rack_friction", 3)]), ("Asymmetry 15 %", [("asymmetry", 0.15)])]:
         dd = make_params(f)
-        x = ix.index_vector(run("weave", dd), run("step600", dd), dd, *base)
+        st = run("step600", dd)
+        x = ix.index_vector(run("weave", dd), st, dd, *base)
         rows.append(dict(fault=lab, dAR=100 * (x[0] / h[0] - 1), dH=100 * (x[1] / h[1] - 1), dphi=x[2] - h[2],
-                         S=x[3], ERoc=x[4], ERss=x[5], sigma=100 * x[6]))
+                         S=x[3], ERoc=x[4], ERss=x[5],
+                         starved=100 * ix.starved_fraction(st)))
     return rows
 
 
 # --------------------------------------------------------------- sensitivity
-SENS_PARAMS = ["Kv", "pmax", "Iw", "k_link", "m_r", "k_scrub", "t_trail", "Fc_r", "Mc_kp", "pm", "Cf"]
+SENS_PARAMS = ["Kv", "pmax", "Iw", "k_link", "c_link", "cw", "m_r", "k_scrub", "t_trail",
+               "Fc_r", "Mc_kp", "pm", "Cf"]
 
 
 def sensitivity():

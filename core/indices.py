@@ -54,14 +54,18 @@ def peak_torque(o, t_start=0.0):
 
 
 def starved_fraction(o, t0=0.5, t1=1.65):
+    """MODEL-SIDE diagnostic only, not a feature: the fraction of the step for which the
+    valve demands more flow than the pump delivers. It is read from the solver state and
+    cannot be formed from measured channels without Kv and Qp, the very parameters a pump
+    fault changes, so it is excluded from the feature vector (Sec. 6.1)."""
     m = (o["t"] >= t0) & (o["t"] <= t1)
     return float(np.mean(o["starved"][m]))
 
 
-FEATURES = ["AR", "H", "phi", "S", "ERoc", "ERss", "sigma"]
+FEATURES = ["AR", "H", "phi", "S", "ERoc", "ERss"]
 
 
 def index_vector(weave, step, d, base_Toc, base_Tss):
     return np.array([assist_ratio(weave, d), hysteresis(weave), phase(weave),
                      asymmetry(weave), peak_torque(weave, 4.0) / base_Toc,
-                     peak_torque(step) / base_Tss, starved_fraction(step)])
+                     peak_torque(step) / base_Tss])

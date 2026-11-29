@@ -30,7 +30,7 @@ def noise_budget(k=0.65, Vex=5.0, G=2.0, R=350.0, T=293.0, B=100.0, en=8e-9, i_n
     terms_V2 = {
         "bridge Johnson": 4 * kB * T * R_th * B,
         "amp voltage (white)": en**2 * B,
-        "amp voltage (1/f)": en**2 * fc * np.log(fc / flo),
+        "amp voltage (1/f)": en**2 * fc * np.log(B / flo),   # integrated to the measurement bandwidth, not to fc
         "amp current": (i_n * R_th)**2 * B,
         "ADC quantisation": (q**2 / 12) / Ga**2,
     }
