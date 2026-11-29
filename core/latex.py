@@ -36,7 +36,7 @@ def all_tables(R):
     T = {}
     T["baseline"] = _mk(
         "Baseline characterisation",
-        "Baseline characterisation across manoeuvres, corrected model (left tie rod).", "tab:baseline",
+        "Baseline characterisation across manoeuvres (left tie rod).", "tab:baseline",
         ["Manoeuvre", "v (m/s)", "F_max (N)", "eps_max (ue)", "T_max (N m)", "p_max (bar)"],
         [[r["manoeuvre"], f"{r['v']:.0f}", f"{r['Fmax']:.0f}", f"{r['eps']:.1f}", f"{r['Tmax']:.1f}",
           f"{r['pmax']:.1f}"] for r in R["baselines"]])
@@ -75,7 +75,7 @@ def all_tables(R):
                      "/".join(h["dominant"]) if h else "-", f"{o['eq']['pL_bar']:.1f}"])
     T["eigen"] = _mk(
         "Compliance mode from the linearised coupled model",
-        "Hydraulic compliance mode: paper estimate (kh/me, me = 625 kg) against the eigenvalues of the "
+        "Hydraulic compliance mode: single-mass estimate (kh/me, me = 625 kg) against the eigenvalues of the "
         "linearised coupled model (rack, two-chamber hydraulics, torsion bar, wheels, links, load).", "tab:eigen",
         ["Operating point", "air %", "fn single-mass (Hz)", "fn coupled (Hz)", "zeta", "dominant states", "p_L (bar)"], rows,
         note="Linearised with sliding friction (zero slope); the mode is identified by its eigenvector.")
@@ -95,8 +95,8 @@ def all_tables(R):
           "n/a" if r["noise_db"] is None else f"{r['noise_db']:+.1f}",
           f"{r['g2_periods']:.3f}", r["n_avg"]] for r in b["rows"]],
         note="The scatter of the frequency response is dominated by nonlinear distortion, not by noise, in "
-             "every case including the healthy unit, so coherence stays high while the distortion level "
-             "varies over 18 dB. Coherence alone cannot separate the two.")
+             "every case including the healthy unit. Coherence, computed over all M*P periods, responds to "
+             "the sum of the two and cannot attribute it.")
 
     T["signature"] = _mk(
         "Signature matrix, nominal unit",
@@ -232,8 +232,7 @@ def all_tables(R):
             "Best single-index d' (60 healthy, 30 faulty units per case), one parameter at a time at 0.8 and 1.2 of nominal.",
             "tab:sensd", ["parameter", "factor"] + fl,
             [[r["param"], r["factor"]] + [f"{r[k]:.2f}" for k in fl] for r in sd],
-            note="Pump 40 % is detected through the starvation fraction, which is zero for almost every healthy unit; "
-                 "d' is ill-conditioned there and Pd is the meaningful figure.")
+            note="Pump 40 % loss is separable only through ER_ss and stays below d' = 1.3 under every variation.")
         L = R.get("lhs")
         if L: T["lhs"] = _mk(
             "Global sensitivity of the signatures (R1-11)",

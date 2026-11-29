@@ -15,8 +15,9 @@ two reasons an FRF estimate scatters:
     distortion, so the difference is the nonlinear distortion alone.
 
 Backlash is a nonlinearity, not a noise source, so the distortion term is the
-quantity that should flag it. Coherence over periods stays near one for a
-nonlinear but noise-free unit, which is why it cannot do this job.
+quantity that should flag it. Coherence over the periods of one realisation stays
+near one for a nonlinear but noise-free unit; pooled over realisations it falls,
+but it cannot say whether noise or distortion is the cause.
 
 Outputs per case: |G_BLA|, the noise and distortion levels relative to |G_BLA|,
 the number of excited lines, the number of averages and the achieved crest
@@ -145,7 +146,8 @@ def study(amps=None, cases=None):
 if __name__ == "__main__":
     import json, os, sys, time
     t = time.time()
-    res = sys.argv[1] if len(sys.argv) > 1 else "results"
+    args = [a for a in sys.argv[1:] if a != "--res"]          # "--res results" or just "results"
+    res = args[0] if args else "results"
     out = study()
     path = os.path.join(res, "results.json")
     R = json.load(open(path))

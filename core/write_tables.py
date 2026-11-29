@@ -23,6 +23,22 @@ _SUB = [
 ]
 
 
+# footnotes are plain text in the code; these few carry symbols worth typesetting
+_NOTE_SUB = [
+    ("S = 2|FL-FR|/(FL+FR)", r"$S=2|F_L-F_R|/(F_L+F_R)$"),
+    ("mu-3sigma", r"$\mu-3\sigma$"),
+    ("count for S is", r"count for $S$ is"),
+    (r"ER\_ss", r"$E_{R,ss}$"),
+    ("M*P", "$MP$"),
+]
+
+
+def _typeset_note(note):
+    for a, b in _NOTE_SUB:
+        note = note.replace(a, b)
+    return note
+
+
 def _typeset(line):
     for a, b in _SUB:
         line = line.replace(a, b)
@@ -47,7 +63,7 @@ def main(res="results/results.json", out="paper/tables"):
         tex = tex.replace(r"\begin{tabular}", "\\begin{adjustbox}{max width=\\linewidth}\n\\begin{tabular}")
         tex = tex.replace(r"\end{tabular}", "\\end{tabular}\n\\end{adjustbox}")
         if t.get("note"):
-            tex = tex.replace(r"\end{table}", "\\par\\smallskip{\\footnotesize " + _e(t["note"]) + "}\n\\end{table}")
+            tex = tex.replace(r"\end{table}", "\\par\\smallskip{\\footnotesize " + _typeset_note(_e(t["note"])) + "}\n\\end{table}")
         open(os.path.join(out, k + ".tex"), "w").write(tex)
 
 

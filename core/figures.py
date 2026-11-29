@@ -6,6 +6,7 @@ from scipy import stats
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import NullFormatter
 
 from .model import make_params, simulate, beta_eff, DEFAULT
 from .manoeuvres import MANOEUVRES, step_rate
@@ -48,6 +49,8 @@ def fig_tf(R):
     ax[2].set_ylabel(r"level re $|G_{BLA}|$ (dB)"); ax[2].set_xlabel("frequency (Hz)")
     ax[2].text(0.02, 0.08, "solid: nonlinear distortion      dotted: noise",
                transform=ax[2].transAxes, fontsize=6.5)
+    ax[2].set_xticks([0.3, 0.5, 1, 2, 3, 5], ["0.3", "0.5", "1", "2", "3", "5"])
+    ax[2].xaxis.set_minor_formatter(NullFormatter())
     ax[0].legend(ncol=2, frameon=False, fontsize=6.5)
     save(fig, "fig01_tf_coherence")
 
@@ -105,7 +108,7 @@ def fig_separability(R):
     ax[0].set_yticks(y, [f"{r['fault']} ({r['index']})" for r in det]); ax[0].axvline(3, color="#8a8984", lw=0.8, ls="--")
     for yy, r in zip(y, det):
         ax[0].text(r["dprime"] + 0.15, yy, f"{r['dprime']:.1f}", va="center", fontsize=6.5, color="#52514e")
-    ax[0].set_xlabel("deflection coefficient d'"); ax[0].set_title("(a) separability (pump detected by starvation, not shown)")
+    ax[0].set_xlabel("deflection coefficient d'"); ax[0].set_title("(a) separability, best single index")
     d = np.linspace(1, 10, 200)
     ax[1].plot(d, stats.norm.cdf(d / np.sqrt(2)), color=C[0], label="AUC (binormal)")
     ax[1].plot(d, stats.norm.cdf(d - stats.norm.ppf(0.99)), color=C[1], ls="--", label="Pd at Pfa = 1 %")
@@ -194,7 +197,7 @@ def fig_eigen(R):
     for k, (lab, pts) in enumerate(ops.items()):
         a, f = zip(*pts); ax.plot(a, f, color=C[k], ls=LS[k], marker="o", ms=4, label="coupled, " + lab)
     pa = [(100 * p["air"], p["fn"]) for p in R["eigen"]["paper"]]
-    a, f = zip(*pa); ax.plot(a, f, color="#8a8984", ls=":", marker="x", ms=4, label="submitted estimate (k$_h$/625 kg)")
+    a, f = zip(*pa); ax.plot(a, f, color="#8a8984", ls=":", marker="x", ms=4, label="single-mass estimate (k$_h$/625 kg)")
     ax.set_xlabel("entrained air at atmosphere (%)"); ax.set_ylabel("compliance mode (Hz)"); ax.set_ylim(0, 55)
     ax.legend(frameon=False, fontsize=6.5)
     save(fig, "fig09_eigen")
@@ -206,17 +209,22 @@ def fig_coh_amp(R):
     rows = R["bla"]["rows"]
     fig, ax = plt.subplots(figsize=(4.8, 3.1))
     cases = list(dict.fromkeys(r["case"] for r in rows))
+    dead = 0
     for k, c in enumerate(cases):
         pts = [(r["amp"], r["nl_db"]) for r in rows if r["case"] == c and r["nl_db"] is not None]
         if pts:
             a, g = zip(*pts)
             ax.plot(a, g, color=C[k % len(C)], ls=LS[k % len(LS)], marker="o", ms=4, label=c)
         for x_ in [r["amp"] for r in rows if r["case"] == c and r["nl_db"] is None]:
-            ax.plot([x_], [3.0], marker="x", color=C[k % len(C)], ms=6)
+            ax.plot([x_], [3.0 - 1.1 * dead], marker="x", color=C[k % len(C)], ms=6, mew=1.4)
+            dead += 1
     ax.set_xscale("log"); ax.set_xticks([3, 10, 30], ["3", "10", "30"])
+    ax.xaxis.set_minor_formatter(NullFormatter())
     ax.set_xlabel("multisine amplitude (deg)"); ax.set_ylabel(r"distortion level re $|G_{BLA}|$ (dB)")
-    ax.text(0.02, 0.94, "x: rack never leaves the free play", transform=ax.transAxes, fontsize=6.5)
-    ax.legend(frameon=False, fontsize=6.5)
+    if dead:
+        ax.annotate("rack never leaves the free play", xy=(3, 3.0 - 0.55 * (dead - 1)), xytext=(9, 0),
+                    textcoords="offset points", va="center", fontsize=6.5)
+    ax.legend(frameon=False, fontsize=6.5, loc="lower left", bbox_to_anchor=(0.0, 0.28))
     save(fig, "fig11_coherence_amplitude")
 
 

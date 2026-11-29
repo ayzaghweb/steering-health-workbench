@@ -10,17 +10,17 @@ FILL_M, FILL_D = "#e8f0fb", "#fdeee6"          # measurement / decision stages
 ACC_M, ACC_D = "#2a78d6", "#eb6834"
 
 ROW1 = [  # title, detail, result, section
-    ("Tie-rod strain", "axial load + bending\n0.7 to 92 µε", "", "Sec. 3"),
+    ("Tie-rod strain", "axial load + bending\n0.7 to 91 µε", "", "Sec. 3"),
     ("Full bridge", "4 gauges, opposed\nk = 0.65, 6.5 µV/µε", "rejects bending", "Sec. 4.1"),
-    ("Amplifier", "8 nV/√Hz, ENBW 100 Hz", "floor 0.015 µε\n94 % of noise power", "Sec. 4.2"),
+    ("Amplifier", "8 nV/√Hz, ENBW 100 Hz", "floor 0.016 µε\n95 % of noise power", "Sec. 4.2"),
     ("Anti-alias + ADC", "Butterworth n = 4, 200 Hz\nfs = 2 kHz, Ga = 5000", "≥ 14 effective bits", "Sec. 4.3"),
 ]
 ROW2 = [
     ("Filtering", "zero-phase offline\ncausal online, 6.3 ms delay", "decimate to 200 Hz", "Sec. 5.1"),
-    ("Spectral estimation", "log sweep 0.2–5 Hz, 60 s\nWelch, Hann, 20 s segments", "83 excited bins", "Sec. 5.2"),
-    ("H₁ and coherence", "angle → tie-rod force", "linearity indicator", "Sec. 5.3"),
-    ("Indices", "$A_R$, $H$, $\\phi$, $S$, $E_R$, $\\sigma$\n(+ column torque, pressure)", "", "Sec. 6.1"),
-    ("Detection, ID", "Neyman–Pearson\nMahalanobis", "95.1 % held-out", "Sec. 6.3"),
+    ("Excitation", "odd multisine, 0.2–5 Hz\n4 realisations × 6 periods", "24 excited lines", "Sec. 5.2"),
+    ("Best linear approx.", "angle → tie-rod force", "noise | distortion", "Sec. 5.3"),
+    ("Indices", "$A_R$, $H$, $\\phi$, $S$, $E_{R,oc}$, $E_{R,ss}$\n(+ column torque, pressure)", "", "Sec. 6.1"),
+    ("Detection, ID", "Neyman–Pearson\nMahalanobis", "93.5 % held-out", "Sec. 6.3"),
 ]
 
 

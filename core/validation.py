@@ -278,6 +278,39 @@ def stand_predictions(d=None, rates=STAND_RATES, flows=FLOWS):
     return dict(rates=list(rates), flows=list(flows), Tpk=out)
 
 
+DRIVE_RATE = 240.0                                # deg/s: column drive, 40 rev/min timed at the positioner output
+
+
+def drive_envelope(drive_dps=DRIVE_RATE, d=None):
+    """What the platform's drives can and cannot do, from the model alone:
+    (1) the peak steering rate each input demands, against the column drive speed
+        (multisine: largest over the four phase realisations used in core.bla);
+    (2) peak load pressure and hydraulic power at full pump flow on the stand (v = 0);
+    (3) the flow fraction below which the drive speed itself meets the starvation threshold."""
+    from .manoeuvres import MANOEUVRES
+    from .bla import multisine
+    D = 180 / np.pi
+    rates = {}
+    for name, (v, f, T, desc) in MANOEUVRES.items():
+        t = np.linspace(0, T, int(T * 20000))
+        rates[name] = float(np.max(np.abs(np.gradient(np.array(f(t)) * D, t))))
+    t = np.linspace(0, 10, 200000)
+    for a in (3.0, 10.0, 30.0):
+        pk = [np.max(np.abs(np.gradient(np.array(multisine(a, seed=101 * m)[0](t)) * D, t))) for m in range(4)]
+        rates[f"multisine {a:g} deg"] = float(max(pk))
+    base = make_params(v=0.0, base=d)
+    power = {}
+    for name in ("weave", "step150", "parking"):
+        _, f, T, _ = MANOEUVRES[name]
+        o = simulate(base, f, T)
+        pk = float(np.max(np.abs(o["pL"])))
+        power[name] = dict(pL_bar=pk / 1e5, hyd_W=pk * base["Qp"])
+    thr = float(np.degrees(base["Qp"] / (base["Ap"] * base["rp"])))
+    return dict(drive_dps=float(drive_dps), rates=rates,
+                reachable={k: bool(v <= drive_dps) for k, v in rates.items()},
+                power=power, starvation_threshold_dps=thr, flow_fraction_at_drive=float(drive_dps / thr))
+
+
 def step_rate_of(r, fc=20.0):
     """measured steering rate of a step: median of |d dsw/dt| while moving [deg/s]"""
     w = np.degrees(np.gradient(_lp(r["dsw"], r["fs"], fc), r["t"]))
@@ -447,6 +480,7 @@ if __name__ == "__main__":
     ap.add_argument("--compare", action="append", default=[], help="name=file.csv, name in " + ", ".join(MANOEUVRES))
     ap.add_argument("--flow", action="append", default=[], help="fraction=a.csv,b.csv,...  (V4, flow fraction from the bench)")
     ap.add_argument("--predict", action="store_true", help="print the stand predictions for V4 (nominal parameters)")
+    ap.add_argument("--envelope", action="store_true", help="print what the column drive and the pump motor can reach")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--no-tex", action="store_true", help="do not write paper/tables/validation.tex")
     A = ap.parse_args()
@@ -458,6 +492,17 @@ if __name__ == "__main__":
         print("flow   " + "  ".join(f"{r:>6d}" for r in P["rates"]))
         for fr in P["flows"]:
             print(f"{fr:4.0%}  " + "  ".join(f"{x:6.1f}" for x in P["Tpk"][fr]))
+        sys.exit()
+    if A.envelope:
+        E = drive_envelope()
+        print(f"column drive: {E['drive_dps']:.0f} deg/s")
+        for k, v in E["rates"].items():
+            print(f"  {k:20s} peak rate {v:7.1f} deg/s   {'reached' if E['reachable'][k] else 'not reached'}")
+        print("stand (v = 0), full pump flow:")
+        for k, v in E["power"].items():
+            print(f"  {k:20s} peak pL {v['pL_bar']:5.1f} bar   hydraulic power {v['hyd_W']:5.0f} W")
+        print(f"starvation threshold {E['starvation_threshold_dps']:.0f} deg/s at nominal flow; the drive speed "
+              f"meets it only below {100 * E['flow_fraction_at_drive']:.0f} % of nominal flow")
         sys.exit()
     if not (A.valve or A.dynamic or A.compare or A.flow):
         ap.error("give at least one measured record")

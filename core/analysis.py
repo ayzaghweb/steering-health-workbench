@@ -149,6 +149,10 @@ def eigen_table():
 
 # ----------------------------------------------------- transfer function / coherence
 def coherence_study():
+    """Single-sweep Welch estimate, retained only to reproduce two statements of the paper:
+    the degenerate case of Sec. 5.2 (with a sweep each frequency sits in one segment, so the
+    coherence of a strongly nonlinear unit tends to 1/segments) and the weave bin count of
+    Sec. 7.3. The estimator behind the reported results is core.bla."""
     rows = []
     cases = [("Healthy", []), ("Air 2 %", [("air", 0.02)]), ("Friction x3 (outboard)", [("friction", 3)]),
              ("Rack friction x3", [("rack_friction", 3)]), ("Backlash 1.5 mm", [("backlash", 1.5e-3)]),
