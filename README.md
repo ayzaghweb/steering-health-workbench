@@ -7,6 +7,10 @@ health-monitoring study "From Microstrain to Diagnosis".
     python -m core.analysis --out results   # model, chain, detection (5-10 min)
     python -m core.combined --res results   # combined-fault classes
     python -m core.bla results              # multisine, best linear approximation
+    python -m core.friction_modes results   # compliance mode, sliding and stationary friction
+    python -m core.twochamber results       # check against a two-pressure model
+    python -m core.chain results            # SNR against measurement bandwidth
+    python -m core.indices results          # H with reconstructed rack displacement
     python -m core.extra --res results      # sensitivity, transient
     python -m core.figures --res results    # figures, warning margins
     python -m core.chain_diagram            # Fig. 1
@@ -18,7 +22,11 @@ core/manoeuvres.py  prescribed steering inputs
 core/indices.py     AR, H, phi, S, ER_oc, ER_ss (six indices)
 core/bla.py         best linear approximation from a periodic odd multisine:
                     separates measurement noise from nonlinear distortion
-core/chain.py       bridge, noise budget, quantisation
+core/chain.py       bridge, noise budget, quantisation, SNR against bandwidth
+core/friction_modes.py  compliance mode with the friction slopes retained and
+                    with sliding friction; perturbation test on the nonlinear model
+core/twochamber.py  the plant with both chamber pressures as states, against
+                    the single-pressure model
 core/analysis.py    every result of the paper
 core/latex.py       LaTeX tables
 core/combined.py    identification with combined-fault classes (11 classes)

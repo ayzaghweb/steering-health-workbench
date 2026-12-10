@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite the article and this software."
 title: "Steering Health Workbench: plant model, measurement chain and diagnosis for hydraulic steering health monitoring"
-version: "1.1.1"
-date-released: "2026-11-29"
+version: "1.1.2"
+date-released: "2026-12-10"
 type: software
 authors:
   - family-names: Elzagh
