@@ -8,10 +8,10 @@ health-monitoring study "From Microstrain to Diagnosis".
     python -m core.combined --res results   # combined-fault classes
     python -m core.bla results              # multisine, best linear approximation
     python -m core.friction_modes results   # compliance mode, sliding and stationary friction
-    python -m core.twochamber results       # check against a two-pressure model
+    python -m core.twochamber results       # two-pressure models under three closures (16 min)
     python -m core.chain results            # SNR against measurement bandwidth
     python -m core.indices results          # H with reconstructed rack displacement
-    python -m core.extra --res results      # sensitivity, transient
+    python -m core.extra --res results      # sensitivity, step transient
     python -m core.figures --res results    # figures, warning margins
     python -m core.chain_diagram            # Fig. 1
     python -m core.write_tables             # LaTeX tables
@@ -24,10 +24,15 @@ core/bla.py         best linear approximation from a periodic odd multisine:
                     separates measurement noise from nonlinear distortion
 core/chain.py       bridge, noise budget, quantisation, SNR against bandwidth
 core/friction_modes.py  compliance mode with the friction slopes retained and
-                    with sliding friction; perturbation test on the nonlinear model
-core/twochamber.py  the plant with both chamber pressures as states, against
-                    the single-pressure model
+                    with sliding friction; perturbation test on the nonlinear model,
+                    set against the linearisation at the perturbed state
+core/twochamber.py  the plant with both chamber pressures as states, under three
+                    closures of their common mode, against the single-pressure
+                    model: waveforms, indices, compliance mode, tie-rod test and
+                    the detection study (selected through STEERING_HYD)
 core/analysis.py    every result of the paper
+core/extra.py       sensitivity studies, the step transient (onset oscillation) and
+                    the step effort ratio against the torque-channel bandwidth
 core/latex.py       LaTeX tables
 core/combined.py    identification with combined-fault classes (11 classes)
 core/validation.py  rig validation: valve fit (V1), Kv fit (V2), model vs measurement (V3),

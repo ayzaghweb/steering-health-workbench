@@ -173,7 +173,7 @@ def results_latex(name):
 @app.route("/results/fig/<name>")
 def results_fig(name):
     from flask import send_from_directory
-    if name not in ("fig_mkp.png", "fig_stft.png", "fig_mkp.pdf", "fig_stft.pdf"):
+    if name not in ("fig_mkp.png", "fig_transient.png", "fig_mkp.pdf", "fig_transient.pdf"):
         abort(404)
     return send_from_directory(os.path.join(HERE, "results", "figs"), name)
 
