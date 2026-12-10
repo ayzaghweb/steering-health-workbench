@@ -50,3 +50,29 @@ def bits_required(k=0.65, Ga=5000.0, span=20.0, ratio=1/3, **kw):
 
 def full_scale_ue(k=0.65, Ga=5000.0, span=20.0, Vex=5.0, G=2.0):
     return (span / 2) / (k * Vex * G * 1e-6 * Ga)
+
+
+def snr_vs_bandwidth(bands=(100.0, 50.0, 20.0, 10.0, 5.0), **kw):
+    """SNR gain from narrowing the measurement bandwidth, for an unchanged signal.
+    White noise scales with B, flicker noise with ln(B/f_lo), so the gain is smaller
+    than the 10*log10(B0/B) of a white-noise floor."""
+    ref = noise_budget(B=bands[0], **kw)["analog_ue"]
+    rows = []
+    for B in bands:
+        nb = noise_budget(B=B, **kw)
+        fl = next(r["power_pct"] for r in nb["rows"] if r["source"] == "amp voltage (1/f)")
+        rows.append(dict(B=B, analog_ue=nb["analog_ue"], gain_dB=float(20 * np.log10(ref / nb["analog_ue"])),
+                         white_only_dB=float(10 * np.log10(bands[0] / B)), flicker_pct=float(fl)))
+    return rows
+
+
+if __name__ == "__main__":
+    import json, os, sys
+    res = [a for a in sys.argv[1:] if a != "--res"]
+    res = res[0] if res else "results"
+    p = os.path.join(res, "results.json")
+    R = json.load(open(p)) if os.path.exists(p) else {}
+    R["snr_bandwidth"] = snr_vs_bandwidth()
+    json.dump(R, open(p, "w"), indent=1)
+    for r in R["snr_bandwidth"]:
+        print({a: round(b, 4) for a, b in r.items()})

@@ -18,6 +18,13 @@ _SUB = [
     (r"dAR \%", r"$\Delta A_R$ \%"), (r"dH \%", r"$\Delta H$ \%"), (r"dphi (deg)", r"$\Delta\phi$ (deg)"),
     (r"& sigma \%", r"& $\sigma$ \%"), (r"sigma = pump", r"$\sigma$ = pump"), (r"|H| (N/rad)", r"$|H|$ (N/rad)"),
     (r"\%\%", r"\%"),
+    (r"modes at rest, fn in Hz (zeta)", r"modes at rest, $f_n$ in Hz ($\zeta$)"),
+    (r"fn coupled, sliding", r"$f_n$ coupled, sliding"), (r"& fn (Hz)", r"& $f_n$ (Hz)"), (r"& zeta \\", r"& $\zeta$ \\"),
+    (r"v* (mm/s)", r"$v^*$ (mm/s)"), (r"rack speed v*", r"rack speed $v^*$"),
+    (r"Qp/(pm-pt)", r"$Q_p/(p_m-p_t)$"), (r"x 10\textasciicircum{}-10", r"$\times10^{-10}$"), (r"m3/(s Pa)", r"m$^3$/(s\,Pa)"), (r"conductances Kc", r"conductances $K_c$"),
+    (r"nominal Kc", r"nominal $K_c$"), (r"& Kc &", r"& $K_c$ &"),
+    (r"& AR &", r"& $A_R$ &"), (r"& H (J)", r"& $H$ (J)"), (r"phi (deg)", r"$\phi$ (deg)"), (r"& S &", r"& $S$ &"),
+    (r"B (Hz) &", r"$B$ (Hz) &"), (r"Eq. (9)", r"Eq.~\eqref{eq:noise}"),
     (r"peak/sqrt(2)", r"$\hat{x}/\sqrt{2}$"),
     (r"+/-", r"$\pm$"),
 ]
@@ -30,6 +37,10 @@ _NOTE_SUB = [
     ("count for S is", r"count for $S$ is"),
     (r"ER\_ss", r"$E_{R,ss}$"),
     ("M*P", "$MP$"),
+    (r"Fc/v\_eps", r"$F_c/v_\varepsilon$"), (r"sech\textasciicircum{}2(v*/v\_eps)", r"$\mathrm{sech}^2(v^*/v_\varepsilon)$"),
+    ("(p1+p2)/2", "$(p_1+p_2)/2$"), ("Kc = 0", "$K_c=0$"), ("Kc = 1", "$K_c=1$"),
+    ("zeta ", r"$\zeta$ "),
+    ("Table F.6", r"Table~\ref{tab:eigspeed}"), ("(Table 7)", r"(Table~\ref{tab:eigen})"),
 ]
 
 

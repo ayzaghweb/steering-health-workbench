@@ -25,6 +25,11 @@ SHORT = [("straight", "straight"), ("on-centre", "weave"), ("step steer 90 deg a
          ("step steer 90 deg at 600", "step 600"), ("double lane", "lane change"), ("parking", "parking")]
 
 
+def _pm(x):
+    """Signed percentage to one decimal, with no signed zero."""
+    return "0.0" if abs(x) < 0.05 else f"{x:+.1f}"
+
+
 def short(m):
     for a, b in SHORT:
         if m.startswith(a):
@@ -67,18 +72,89 @@ def all_tables(R):
     e = R["eigen"]
     rows = []
     paper = {p["air"]: p for p in e["paper"]}
+    rest = {(r["op"], r["air"]): r for r in R.get("friction_modes", {}).get("rest", [])}
     for o in e["ops"]:
         hyd = [m for m in o["modes"] if 5 < m["fn"] < 150]
         h = hyd[0] if hyd else None
+        fr = rest.get((o["op"], o["air"]))
+        if fr is None:
+            at_rest = "-"
+        elif fr["osc_full"]:
+            at_rest = "; ".join(f"{f:.1f} ({z:.2f})" for f, z in fr["osc_full"])
+        else:
+            at_rest = "none"
         rows.append([o["op"], f"{100 * o['air']:.1f}", f"{paper[o['air']]['fn']:.2f}",
                      f"{h['fn']:.1f}" if h else "-", f"{h['zeta']:.3f}" if h else "-",
-                     "/".join(h["dominant"]) if h else "-", f"{o['eq']['pL_bar']:.1f}"])
+                     "/".join(h["dominant"]) if h else "-", at_rest, f"{o['eq']['pL_bar']:.1f}"])
     T["eigen"] = _mk(
         "Compliance mode from the linearised coupled model",
         "Hydraulic compliance mode: single-mass estimate (kh/me, me = 625 kg) against the eigenvalues of the "
-        "linearised coupled model (rack, two-chamber hydraulics, torsion bar, wheels, links, load).", "tab:eigen",
-        ["Operating point", "air %", "fn single-mass (Hz)", "fn coupled (Hz)", "zeta", "dominant states", "p_L (bar)"], rows,
-        note="Linearised with sliding friction (zero slope); the mode is identified by its eigenvector.")
+        "linearised coupled model (rack, two-chamber hydraulics, torsion bar, wheels, links, load) under the two "
+        "friction treatments, at the same equilibrium.", "tab:eigen",
+        ["Operating point", "air %", "fn single-mass (Hz)", "fn coupled, sliding (Hz)", "zeta", "dominant states",
+         "modes at rest, fn in Hz (zeta)", "p_L (bar)"], rows,
+        note="Sliding: Coulomb terms with zero slope, valid while the rack moves faster than about three times the "
+             "regularisation velocity (Table F.6). At rest: slopes Fc/v_eps retained (80 kN s/m at the rack, "
+             "1500 N m s/rad per kingpin); 'none' means every pole between 5 and 150 Hz is real. "
+             "The mode is identified by its eigenvector.")
+
+    if "friction_modes" in R:
+        fm = R["friction_modes"]
+        T["eigen_speed"] = _mk(
+            "Compliance mode against sliding speed",
+            "Compliance mode of the complete model with the friction slopes evaluated at a sliding speed "
+            "(rack speed v*, the equivalent steering-wheel rate, and the fraction of the rest slope that remains).",
+            "tab:eigspeed",
+            ["Operating point", "air %", "v* (mm/s)", "wheel rate (deg/s)", "slope fraction", "fn (Hz)", "zeta"],
+            [[r["op"], f"{100 * r['air']:.0f}", f"{r['v_mm']:.1f}", f"{r['wheel_dps']:.0f}", f"{r['slope_frac']:.3f}",
+              f"{r['fn']:.1f}" if r["fn"] else "none", f"{r['zeta']:.3f}" if r["fn"] else "-"] for r in fm["speed"]],
+            note="Slope fraction is sech^2(v*/v_eps) at the rack; the kingpin slope falls faster. 'none': no oscillatory "
+                 "mode between 5 and 150 Hz other than the wheel-on-link mode at 81.6 Hz.")
+        T["eigen_pert"] = _mk(
+            "Perturbation test on the nonlinear model",
+            "Load-pressure response of the nonlinear model to a 0.2 deg step in steering angle, superposed on a held "
+            "wheel and on a steady ramp at 15 m/s, fitted with a damped sinusoid.", "tab:eigpert",
+            ["air %", "ramp rate (deg/s)", "rack speed (mm/s)", "p_L (bar)", "response", "fn (Hz)", "zeta", "fit residual (% of peak)"],
+            [[f"{100 * r['air']:.0f}", f"{r['rate']:.0f}", f"{r['v_mm']:.1f}", f"{r['pL_bar']:.1f}",
+              "oscillatory" if r["oscillatory"] else "non-oscillatory",
+              f"{r['fn']:.1f}" if r["oscillatory"] else "-", f"{r['zeta']:.2f}" if r["oscillatory"] else "-",
+              f"{r['resid_pct']:.1f}"] for r in fm["perturbation"]],
+            note="Sliding-friction eigenvalues for comparison: 45.8 to 49.3 Hz air-free, 26.8 to 36.4 Hz with 2 % air, "
+                 "rising with load pressure (Table 7).")
+
+    if "twochamber" in R:
+        tc = R["twochamber"]
+        T["twochamber"] = _mk(
+            "Single-pressure reduction against a two-pressure model",
+            "Single-pressure model against the model with both chamber pressures as states: change of the record peak, "
+            "and largest instantaneous deviation as a percentage of the record peak, for three common-mode conductances "
+            "Kc (in units of Qp/(pm-pt) = %.1f x 10^-10 m3/(s Pa))." % (tc["kc_nominal"] * 1e10), "tab:twochamber",
+            ["Condition", "Manoeuvre", "Kc", "peak p_L %", "peak torque %", "peak force %",
+             "max dev p_L %", "max dev torque %", "max dev force %", "mean-pressure error (bar)"],
+            [[r["case"], short({"weave": "on-centre", "step150": "step steer 90 deg at 150", "step600": "step steer 90 deg at 600",
+                                "lane_change": "double lane", "parking": "parking"}[r["manoeuvre"]]),
+              f"{r['kc_mult']:.0f}", _pm(r['peakp_pct']), _pm(r['peakT_pct']), _pm(r['peakF_pct']),
+              f"{r['dpL_pct']:.1f}", f"{r['dT_pct']:.1f}", f"{r['dF_pct']:.1f}", f"{r['mean_dev_bar']:.2f}"]
+             for r in tc["compare"]],
+            note="Kc = 0 is the pair of continuity equations alone; Kc = 1 passes the pump flow at the circulation "
+                 "pressure drop. Mean-pressure error: largest departure of (p1+p2)/2 from the splitting rule.")
+        T["twochamber_idx"] = _mk(
+            "Indices from the single-pressure and the two-pressure model",
+            "The six indices from the single-pressure model and from the two-pressure model at the nominal Kc.",
+            "tab:twochamberidx",
+            ["Condition", "Model", "AR", "H (J)", "phi (deg)", "S", "ER_oc", "ER_ss"],
+            [[r["case"] if tag == "reduced" else "", {"reduced": "single-pressure", "two-pressure": "two-pressure"}[tag],
+              f"{r[tag]['AR']:.3f}", f"{r[tag]['H']:.3f}", f"{r[tag]['phi']:.2f}", f"{r[tag]['S']:.3f}",
+              f"{r[tag]['ERoc']:.3f}", f"{r[tag]['ERss']:.3f}"] for r in tc["indices"] for tag in ("reduced", "two-pressure")])
+
+    if "snr_bandwidth" in R:
+        T["snr_bw"] = _mk(
+            "SNR gain from a narrower measurement bandwidth",
+            "Analogue noise floor and SNR gain against measurement bandwidth for an unchanged signal, full bridge, "
+            "with the flicker term of Eq. (9) included, against the gain a white floor would give.", "tab:snrbw",
+            ["B (Hz)", "floor (ue rms)", "SNR gain (dB)", "white-noise gain (dB)", "flicker share of noise power (%)"],
+            [[f"{r['B']:.0f}", f"{r['analog_ue']:.5f}", f"{r['gain_dB']:.2f}", f"{r['white_only_dB']:.2f}",
+              f"{r['flicker_pct']:.0f}"] for r in R["snr_bandwidth"]])
 
     b = R["bla"]
     T["coherence"] = _mk(
@@ -184,7 +260,7 @@ def all_tables(R):
             "Peak column torque and rms of its content above 8 Hz after a 90 deg step at 15 m/s.",
             "tab:transient", ["Condition", "rate (deg/s)", "peak torque (N m)", "oscillation rms above 8 Hz (N m)"],
             [[r["case"], r["rate"], f"{r['Tpk']:.1f}", f"{r['osc_rms']:.2f}"] for r in R["transient"]],
-            note="No resonant ringing appears: the compliance mode is well damped (zeta 0.16-0.58); the residual content above 8 Hz follows the input ramp.")
+            note="No resonant ringing appears: the compliance mode is well damped while the mechanism slides (zeta 0.16-0.58) and non-oscillatory at rest; the residual content above 8 Hz follows the input ramp.")
         T["mkp"] = _mk(
             "Kingpin load moment along each manoeuvre (R2-3)",
             "Load moment per wheel about the kingpin (aligning, scrub and geometric), left wheel.", "tab:mkp",
