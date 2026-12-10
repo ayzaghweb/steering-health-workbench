@@ -58,16 +58,16 @@ def all_tables(R):
              "the quarter bridge do not.")
     T["budget"] = _mk(
         "Input-referred noise budget, full bridge",
-        "Input-referred noise budget, full bridge (k = 0.65), 100 Hz, Ga = 5000, 18-bit converter over 20 V.",
+        "Input-referred noise budget, full bridge (k = 0.65), 100 Hz, Ga = 5000, 18-bit ideal quantiser over 20 V.",
         "tab:budget", ["Source", "nV rms", "ue rms", "power %"],
         [[r["source"], f"{r['nV']:.2f}", f"{r['ue']:.5f}", f"{r['power_pct']:.2f}"] for r in ch["budget_full"]["rows"]])
     T["bits"] = _mk(
         "Bits required against conditioning gain",
-        "Converter resolution at which quantisation noise equals (or is one third of) the analogue floor, "
-        "full bridge, 20 V span. Max signal in this study: %.0f ue." % ch["max_strain"], "tab:bits",
-        ["Ga", "full scale (ue)", "bits, q-noise = floor", "bits, q-noise = floor/3"],
+        "Resolution of the ideal quantiser, in whole bits, at which quantisation noise is no larger than the analogue "
+        "floor, or than one third of it; full bridge, 20 V span. Max signal in this study: %.0f ue." % ch["max_strain"], "tab:bits",
+        ["Ga", "full scale (ue)", "bits, q-noise at most the floor", "bits, q-noise at most floor/3"],
         [[f"{b['Ga']:.0f}", f"{b['full_scale_ue']:.0f}", b["bits_equal"], b["bits_third"]] for b in ch["bits"]],
-        note="Bits are ENOB, not nominal resolution.")
+        note="Ideal-quantiser bits: the ENOB required of a real converter, not its nominal resolution.")
 
     e = R["eigen"]
     rows = []
@@ -102,50 +102,100 @@ def all_tables(R):
         fm = R["friction_modes"]
         T["eigen_speed"] = _mk(
             "Compliance mode against sliding speed",
-            "Compliance mode of the complete model with the friction slopes evaluated at a sliding speed "
-            "(rack speed v*, the equivalent steering-wheel rate, and the fraction of the rest slope that remains).",
+            "Eigenvalues of the complete model with the friction slopes evaluated at a sliding speed (rack speed v*, "
+            "the equivalent steering-wheel rate, and the fraction of the rest slope that remains at the rack): lowest "
+            "oscillatory mode between 5 and 150 Hz, the wheel-on-link mode at 81.6 Hz left out.",
             "tab:eigspeed",
             ["Operating point", "air %", "v* (mm/s)", "wheel rate (deg/s)", "slope fraction", "fn (Hz)", "zeta"],
             [[r["op"], f"{100 * r['air']:.0f}", f"{r['v_mm']:.1f}", f"{r['wheel_dps']:.0f}", f"{r['slope_frac']:.3f}",
               f"{r['fn']:.1f}" if r["fn"] else "none", f"{r['zeta']:.3f}" if r["fn"] else "-"] for r in fm["speed"]],
-            note="Slope fraction is sech^2(v*/v_eps) at the rack; the kingpin slope falls faster. 'none': no oscillatory "
-                 "mode between 5 and 150 Hz other than the wheel-on-link mode at 81.6 Hz.")
+            note="Slope fraction is sech^2(v*/v_eps) at the rack; the kingpin slope falls faster. From 15 mm/s the entry is "
+                 "the compliance mode of the sliding regime (last row of each block, equal to Table 7); at lower speeds it "
+                 "is whichever pair the friction slope leaves in the band. 'none': no such pair.")
         T["eigen_pert"] = _mk(
             "Perturbation test on the nonlinear model",
             "Load-pressure response of the nonlinear model to a 0.2 deg step in steering angle, superposed on a held "
-            "wheel and on a steady ramp at 15 m/s, fitted with a damped sinusoid.", "tab:eigpert",
-            ["air %", "ramp rate (deg/s)", "rack speed (mm/s)", "p_L (bar)", "response", "fn (Hz)", "zeta", "fit residual (% of peak)"],
-            [[f"{100 * r['air']:.0f}", f"{r['rate']:.0f}", f"{r['v_mm']:.1f}", f"{r['pL_bar']:.1f}",
+            "wheel and on a steady ramp at 15 m/s: damped-sinusoid fit over the 150 ms after the step, against the "
+            "eigenvalues of the complete model linearised at the state at which the step is applied.", "tab:eigpert",
+            ["air %", "ramp rate (deg/s)", "rack speed (mm/s)", "p_L at the step (bar)", "response",
+             "fn fitted (Hz)", "zeta fitted", "fn linearised (Hz)", "zeta linearised", "fit residual (% of peak)"],
+            [[f"{100 * r['air']:.0f}", f"{r['rate']:.0f}", f"{r['v0_mm']:.1f}", f"{r['pL0_bar']:.1f}",
               "oscillatory" if r["oscillatory"] else "non-oscillatory",
               f"{r['fn']:.1f}" if r["oscillatory"] else "-", f"{r['zeta']:.2f}" if r["oscillatory"] else "-",
+              f"{r['fn_lin']:.1f}" if r.get("fn_lin") else "none", f"{r['zeta_lin']:.2f}" if r.get("fn_lin") else "-",
               f"{r['resid_pct']:.1f}"] for r in fm["perturbation"]],
-            note="Sliding-friction eigenvalues for comparison: 45.8 to 49.3 Hz air-free, 26.8 to 36.4 Hz with 2 % air, "
-                 "rising with load pressure (Table 7).")
+            note="Linearised: the complete model, friction slopes included, at the state of the unperturbed run at the "
+                 "instant of the step; 'none' means no oscillatory pair between 5 and 150 Hz other than the wheel-on-link "
+                 "mode. The load pressure keeps rising during the fitted window.")
 
     if "twochamber" in R:
         tc = R["twochamber"]
-        T["twochamber"] = _mk(
-            "Single-pressure reduction against a two-pressure model",
-            "Single-pressure model against the model with both chamber pressures as states: change of the record peak, "
-            "and largest instantaneous deviation as a percentage of the record peak, for three common-mode conductances "
-            "Kc (in units of Qp/(pm-pt) = %.1f x 10^-10 m3/(s Pa))." % (tc["kc_nominal"] * 1e10), "tab:twochamber",
-            ["Condition", "Manoeuvre", "Kc", "peak p_L %", "peak torque %", "peak force %",
-             "max dev p_L %", "max dev torque %", "max dev force %", "mean-pressure error (bar)"],
-            [[r["case"], short({"weave": "on-centre", "step150": "step steer 90 deg at 150", "step600": "step steer 90 deg at 600",
-                                "lane_change": "double lane", "parking": "parking"}[r["manoeuvre"]]),
-              f"{r['kc_mult']:.0f}", _pm(r['peakp_pct']), _pm(r['peakT_pct']), _pm(r['peakF_pct']),
-              f"{r['dpL_pct']:.1f}", f"{r['dT_pct']:.1f}", f"{r['dF_pct']:.1f}", f"{r['mean_dev_bar']:.2f}"]
-             for r in tc["compare"]],
-            note="Kc = 0 is the pair of continuity equations alone; Kc = 1 passes the pump flow at the circulation "
-                 "pressure drop. Mean-pressure error: largest departure of (p1+p2)/2 from the splitting rule.")
+        man = {"weave": "weave", "step150": "step 150", "step600": "step 600", "lane_change": "lane change", "parking": "parking"}
+        clo = {c["key"]: (c["label"].split(" (")[0].replace("both chambers", "both").replace("low side", "low"),
+                          f"{c['ka_mult']:.0f}") for c in tc["closures"]}
+        cnote = ("Closures of the common mode: none, Eq. (D.1) as written; both, the anchoring flow enters both chambers; "
+                 "low, it enters the low-pressure chamber only. Ka in units of Qp/(pm-pt) = %.1f x 10^-10 m3/(s Pa)."
+                 % (tc["ka_nominal"] * 1e10))
+        for key, case, what in (("twochamber", "Healthy", "air-free oil"), ("twochamber_air", "Air 2 %", "2 % entrained air")):
+            T[key] = _mk(
+                "Single-pressure model against two-pressure models, " + what,
+                "Single-pressure model against the two-pressure model under each closure, " + what + ": change of the record "
+                "peak and largest instantaneous deviation of load pressure, column torque and tie-rod force, both as a "
+                "percentage of the single-pressure record peak, and the lowest chamber pressure reached.",
+                "tab:" + key,
+                ["Manoeuvre", "closure", "Ka", "peak p_L %", "peak torque %", "peak force %",
+                 "max dev p_L %", "max dev torque %", "max dev force %", "lowest chamber pressure (bar abs)"],
+                [[man[r["manoeuvre"]], clo[r["closure"]][0], clo[r["closure"]][1],
+                  _pm(r["peakp_pct"]), _pm(r["peakT_pct"]), _pm(r["peakF_pct"]),
+                  f"{r['dpL_pct']:.1f}", f"{r['dT_pct']:.1f}", f"{r['dF_pct']:.1f}", f"{r['pmin_bar']:.2f}"]
+                 for r in tc["compare"] if r["case"] == case],
+                note=cnote)
+        models = [("single", "single-pressure", "")] + [(c["key"],) + clo[c["key"]] for c in tc["closures"]]
         T["twochamber_idx"] = _mk(
-            "Indices from the single-pressure and the two-pressure model",
-            "The six indices from the single-pressure model and from the two-pressure model at the nominal Kc.",
+            "Indices from the single-pressure and the two-pressure models",
+            "The six indices from the single-pressure model and from the two-pressure model under each closure, each "
+            "against the healthy baseline of its own model.",
             "tab:twochamberidx",
-            ["Condition", "Model", "AR", "H (J)", "phi (deg)", "S", "ER_oc", "ER_ss"],
-            [[r["case"] if tag == "reduced" else "", {"reduced": "single-pressure", "two-pressure": "two-pressure"}[tag],
-              f"{r[tag]['AR']:.3f}", f"{r[tag]['H']:.3f}", f"{r[tag]['phi']:.2f}", f"{r[tag]['S']:.3f}",
-              f"{r[tag]['ERoc']:.3f}", f"{r[tag]['ERss']:.3f}"] for r in tc["indices"] for tag in ("reduced", "two-pressure")])
+            ["Condition", "Model", "Ka", "AR", "H (J)", "phi (deg)", "S", "ER_oc", "ER_ss"],
+            [[r["case"] if k == "single" else "", lab, mult,
+              f"{r[k]['AR']:.3f}", f"{r[k]['H']:.3f}", f"{r[k]['phi']:.2f}", f"{r[k]['S']:.3f}",
+              f"{r[k]['ERoc']:.3f}", f"{r[k]['ERss']:.3f}"] for r in tc["indices"] for k, lab, mult in models],
+            note=cnote)
+        if "detection" in tc:
+            det = {"single": dict(accuracy=R["population"]["accuracy"], detection=R["population"]["detection"])}
+            det.update({q["model"]: q for q in tc["detection"]})
+            tie = {q["model"]: q for q in tc["tie_rod"]}
+            cols = [k for k, _, _ in models]
+            head = ["single-pressure" if k == "single" else ("none" if lab == "none" else f"{lab}, Ka = {mult}")
+                    for k, lab, mult in models]
+            body = [["8-class identification accuracy (%)"] + [f"{100 * det[k]['accuracy']:.1f}" for k in cols],
+                    ["Largest change of peak tie-rod force, hydraulic faults (%)"] + [_pm(tie[k]["worst_pct"]) for k in cols]]
+            for i, r0 in enumerate(det["single"]["detection"]):
+                body.append([r0["fault"]]
+                            + [f"{det[k]['detection'][i]['pd1']:.2f} / {det[k]['detection'][i]['pd1_glrt']:.2f}" for k in cols])
+            T["twochamber_det"] = _mk(
+                "Detection and identification repeated with the two-pressure models",
+                "Detection and identification study repeated with the two-pressure model under each closure (same seeds, "
+                "populations and procedure; thresholds from the healthy population of each model): identification "
+                "accuracy, the tie-rod test of Table 9, and, for each fault level of Table 13, the detection probability "
+                "at 1 % false alarms as best single index / Mahalanobis statistic on all six indices.",
+                "tab:twochamberdet", ["Quantity"] + head, body, note=cnote)
+        if "modes" in tc:
+            def _fz(q):
+                return "none" if q is None else f"{q[0]:.1f} ({q[1]:.3f})"
+            mhead = ["single-pressure" if k == "single" else ("none" if lab == "none" else f"{lab}, Ka = {mult}")
+                     for k, lab, mult in models]
+            T["twochamber_modes"] = _mk(
+                "Compliance mode under each closure",
+                "Compliance mode of the single-pressure model and of the two-pressure model under each closure: frequency "
+                "in Hz, with the damping ratio in brackets. First six rows: the operating points of Table 7, sliding "
+                "friction. Last two rows: the complete model, friction slopes included, linearised at the state that each "
+                "model has itself reached 120 ms after the onset of the 600 deg/s ramp, four fifths of the way through it.",
+                "tab:twochambermodes", ["Operating point", "air %", "p_L (bar)"] + mhead,
+                [[r["point"], f"{100 * r['air']:.0f}", f"{r['pL_bar']:.1f}"] + [_fz(r[k]) for k, _, _ in models]
+                 for r in tc["modes"]],
+                note=cnote + " Where two oscillatory pairs lie between 5 and 150 Hz the less damped one is given; the "
+                             "wheel-on-link mode at 81.6 Hz is left out.")
 
     if "snr_bandwidth" in R:
         T["snr_bw"] = _mk(
@@ -256,11 +306,33 @@ def all_tables(R):
              for f in s["flips"]] or [["none", "", "", "", "", ""]])
     if "transient" in R:
         T["transient"] = _mk(
-            "Column-torque transient after a 90 deg step (R1-3)",
-            "Peak column torque and rms of its content above 8 Hz after a 90 deg step at 15 m/s.",
-            "tab:transient", ["Condition", "rate (deg/s)", "peak torque (N m)", "oscillation rms above 8 Hz (N m)"],
-            [[r["case"], r["rate"], f"{r['Tpk']:.1f}", f"{r['osc_rms']:.2f}"] for r in R["transient"]],
-            note="No resonant ringing appears: the compliance mode is well damped while the mechanism slides (zeta 0.16-0.58) and non-oscillatory at rest; the residual content above 8 Hz follows the input ramp.")
+            "Column torque in a 90 deg step: the onset oscillation",
+            "Column torque in a 90 deg step at 15 m/s. Peak: the record peak, and the time after the onset of the ramp "
+            "at which it occurs. Ramp end: the torque at the end of the ramp. The oscillation that follows the onset is "
+            "described by its first peak-to-trough swing, the spacing of its successive maxima and the decay of its "
+            "swings per cycle, with the damping ratio that the decay corresponds to in brackets. Maxima on / off: the "
+            "number of maxima in the 100 ms after the onset and in the 100 ms after the stop.",
+            "tab:transient",
+            ["Condition", "rate (deg/s)", "peak (N m)", "at (ms)", "ramp end (N m)", "first swing (N m)",
+             "spacing (ms)", "decay (zeta)", "maxima on / off"],
+            [[r["case"], r["rate"], f"{r['Tpk']:.2f}", f"{r['t_pk_ms']:.1f}", f"{r['T_end']:.2f}",
+              f"{r['first_swing']:.2f}" if r["first_swing"] else "-",
+              ", ".join(f"{q:.1f}" for q in r["spacing_ms"][:3]) or "-",
+              f"{r['decay']:.2f} ({r['zeta_decay']:.2f})" if r["decay"] else "-",
+              f"{r['n_max_on']} / {r['n_max_off']}"] for r in R["transient"]],
+            note="An extremum counts when its prominence exceeds 1 % of the record peak. Decay: geometric mean of the "
+                 "ratio of each swing to the swing one cycle earlier, the first swing left out; given where five swings "
+                 "are found. The oscillation belongs to the sliding regime: no maximum follows the stop in any case.")
+        if "erss_bandwidth" in R:
+            eb = R["erss_bandwidth"]
+            T["erss_bw"] = _mk(
+                "Step effort ratio against the bandwidth of the column-torque channel",
+                "Step effort ratio ER_ss against the bandwidth of the column-torque channel: peak torque of the 600 deg/s "
+                "step after a causal fourth-order Butterworth low-pass filter, divided by that of the healthy unit "
+                "filtered alike. First row: the healthy peak itself.", "tab:erssbw",
+                ["Condition"] + ["unfiltered" if B is None else f"{B:.0f} Hz" for B in eb["bands"]],
+                [["Healthy, peak torque (N m)"] + [f"{x:.2f}" for x in eb["rows"][0]["peak"]]]
+                + [[r["case"]] + [f"{x:.3f}" for x in r["ERss"]] for r in eb["rows"][1:]])
         T["mkp"] = _mk(
             "Kingpin load moment along each manoeuvre (R2-3)",
             "Load moment per wheel about the kingpin (aligning, scrub and geometric), left wheel.", "tab:mkp",
@@ -278,15 +350,16 @@ def all_tables(R):
         ce = R["chain_extra"]
         T["enbw"] = _mk(
             "Effective noise bandwidth (R1-14)",
-            "Noise floor for the effective noise bandwidth of the filter that sets it (full bridge, Ga = 5000, 16 bit). "
+            "Noise floor for the effective noise bandwidth of the filter that sets it (full bridge, Ga = 5000, 16-bit ideal quantiser). "
             "ENBW of a 4th-order Butterworth = %.3f fc." % ce["enbw_factor_n4"], "tab:enbw",
             ["Filter", "ENBW (Hz)", "analogue floor (ue rms)", "total (ue rms)"],
             [[r["case"], f"{r['B']:.1f}", f"{r['analog_ue']:.4f}", f"{r['total_ue']:.4f}"] for r in ce["B_cases"]])
         T["resolution"] = _mk(
             "Nominal bits, effective resolution and noise-free resolution of the chain (R1-6a)",
+            "Effective resolution of the complete chain against the resolution of an ideal quantiser. "
             "Full bridge, Ga = 5000, 20 V span, B = 100 Hz. Chain ENOB = log2(span/(sigma sqrt 12)); "
             "noise-free bits = log2(span/(6.6 sigma)).", "tab:res",
-            ["converter bits", "total noise (ue rms)", "chain ENOB", "noise-free bits", "p-p noise (ue)"],
+            ["ideal quantiser bits", "total noise (ue rms)", "chain ENOB", "noise-free bits", "p-p noise (ue)"],
             [[r["bits"], f"{r['total_ue']:.4f}", f"{r['enob_chain']:.2f}", f"{r['noise_free_bits']:.2f}", f"{r['p2p_ue']:.3f}"]
              for r in ce["resolution"]])
         T["fewcodes"] = _mk(

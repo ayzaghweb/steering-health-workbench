@@ -243,7 +243,7 @@ def main():
     a = ap.parse_args(); OUT = a.out; os.makedirs(OUT, exist_ok=True)
     path = os.path.join(a.res, "results.json"); R = json.load(open(path))
     fig_tf(R); print("tf")
-    shutil.copy(os.path.join(a.res, "figs", "fig_stft.pdf"), os.path.join(OUT, "fig02_stft.pdf"))
+    shutil.copy(os.path.join(a.res, "figs", "fig_transient.pdf"), os.path.join(OUT, "fig02_transient.pdf"))
     shutil.copy(os.path.join(a.res, "figs", "fig_mkp.pdf"), os.path.join(OUT, "fig10_mkp.pdf"))
     fig_effort_rate(); print("rate")
     fig_mechanisms(); print("mech")

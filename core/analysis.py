@@ -5,13 +5,26 @@ from multiprocessing import Pool
 import numpy as np
 from scipy import signal, stats, linalg
 
-from .model import (make_params, simulate, rhs, to_array, DEFAULT, NS, PARAMS)
+from .model import (make_params, simulate as _simulate_single, rhs, to_array, DEFAULT, NS, PARAMS)
 from .manoeuvres import MANOEUVRES, step_rate, D
 from . import indices as ix
 from .chain import noise_budget, bits_required, full_scale_ue, bridge_k
 
 AIR = [0.0, 0.005, 0.01, 0.02, 0.03]
 RNG_SEED = 20261124
+
+
+def simulate(d, dsw_fn, T, **kw):
+    """Plant model used by every analysis in this file: the single-pressure model of the paper,
+    unless the environment variable STEERING_HYD names one of the two-pressure closures of
+    core/twochamber.py. Only `python -m core.twochamber` sets it, to repeat the detection
+    study with each closure. It is read here and not passed as an argument so that the worker
+    processes of the pool see it on every platform."""
+    key = os.environ.get("STEERING_HYD", "")
+    if not key:
+        return _simulate_single(d, dsw_fn, T, **kw)
+    from .twochamber import simulate_closure
+    return simulate_closure(d, dsw_fn, T, key, **kw)
 
 
 def run(name, d):

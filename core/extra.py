@@ -36,33 +36,113 @@ def mkp_study():
     return rows
 
 
-# ------------------------------------------------ R1-3: which mode drives the step transient?
+# ------------------------------------------------ step transient: what follows the onset of the ramp, and what follows the stop
+T_ON = 0.5          # s: onset of the ramp in every step steer (manoeuvres.ramp_step)
+WIN = 0.1           # s: window after the onset and after the stop in which maxima are counted
+
+
+def _extrema(t, y, t0, t1, prom):
+    """Local maxima (+1) and minima (-1) of y between t0 and t1 whose prominence exceeds prom,
+    in time order: (time, value, sign)."""
+    m = (t >= t0) & (t <= t1)
+    tt, yy = t[m], y[m]
+    pk, _ = signal.find_peaks(yy, prominence=prom)
+    tr, _ = signal.find_peaks(-yy, prominence=prom)
+    return sorted([(float(tt[i]), float(yy[i]), 1) for i in pk] + [(float(tt[i]), float(yy[i]), -1) for i in tr])
+
+
+def transient_figure(recs, paths=()):
+    """Column torque and load pressure in the 600 deg/s step, air-free and with 2 % air, against
+    time from the onset of the ramp. recs: {label: simulate() output}; the figure is saved to
+    every path in paths."""
+    style = {"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9, "legend.fontsize": 8,
+             "xtick.labelsize": 8, "ytick.labelsize": 8, "axes.spines.top": False, "axes.spines.right": False,
+             "axes.grid": True, "grid.color": "#e6e5e0", "grid.linewidth": 0.6, "lines.linewidth": 1.4,
+             "axes.edgecolor": "#8a8984", "xtick.color": "#52514e", "ytick.color": "#52514e",
+             "savefig.bbox": "tight", "pdf.fonttype": 42}
+    look = {"Healthy": ("#2a78d6", "-", "air-free"), "Air 2 %": ("#eb6834", "--", "2 % air")}
+    t_end = 1e3 * 90.0 / 600
+    with plt.rc_context(style):
+        fig, axs = plt.subplots(2, 1, figsize=(5.4, 4.3), sharex=True)
+        for ax, key, sc, ylab in ((axs[0], "Tsw", 1.0, "column torque (N m)"), (axs[1], "pL", 1e5, "load pressure (bar)")):
+            ax.axvspan(0.0, t_end, color="#f0efea", lw=0, zorder=0)
+            for lab, o in recs.items():
+                c, ls, name = look[lab]
+                ax.plot(1e3 * (o["t"] - T_ON), o[key] / sc, color=c, ls=ls, label=name)
+            ax.set_ylabel(ylab)
+            ax.set_xlim(-25, 325); ax.margins(y=0.06)
+        top = axs[0].get_ylim()[1]
+        axs[0].text(t_end / 2, top, "ramp at 600 deg/s", ha="center", va="top", fontsize=8, color="#52514e")
+        axs[0].text(t_end + 6, top, "wheel held at 90 deg", ha="left", va="top", fontsize=8, color="#52514e")
+        axs[0].legend(frameon=False, loc="center right")
+        axs[1].set_xlabel("time from the onset of the ramp (ms)")
+        fig.align_ylabels(axs)
+        for p in paths:
+            fig.savefig(p, dpi=200)
+    return fig
+
+
 def transient_study():
+    """Column torque in a 90 deg step at 15 m/s. The onset of the ramp is a step in steering
+    rate: torque and load pressure answer with a decaying oscillation at the frequency of the
+    sliding compliance mode, and none follows when the wheel stops. Per case: the peak and when
+    it occurs, the torque at the end of the ramp, the first peak-to-trough swing, the spacing
+    of the successive maxima during the ramp, the decay of the swings per cycle (first swing
+    left out, needs five swings) with the damping ratio it corresponds to, and the number of
+    maxima in the 100 ms after the onset and after the stop. An extremum counts when its
+    prominence exceeds 1 % of the record peak."""
     rows = []
-    fig, axs = plt.subplots(1, 2, figsize=(10, 3.6), sharey=True)
-    for k, (lab, f) in enumerate([("Healthy", []), ("Air 2 %", [("air", 0.02)])]):
+    recs = {}
+    for lab, f in [("Healthy", []), ("Air 2 %", [("air", 0.02)])]:
         for rate in [150, 300, 600]:
             v, fn, T, _ = step_rate(rate)
             o = simulate(make_params(f, v=v), fn, T)
-            t_end = 0.5 + 90.0 / rate
-            b_, a_ = signal.butter(4, 8.0, "highpass", fs=2000)
-            hp = signal.filtfilt(b_, a_, o["Tsw"])
-            m = (o["t"] > t_end - 0.2) & (o["t"] < t_end + 1.0)
-            y = hp[m] * np.hanning(m.sum())
-            fr = np.fft.rfftfreq(8192, 1 / 2000)
-            P = np.abs(np.fft.rfft(y, 8192))**2
-            band = (fr > 8) & (fr < 150)
-            fpk = float(fr[band][np.argmax(P[band])])
-            rows.append(dict(case=lab, rate=rate, f_peak=fpk, Tpk=float(np.max(np.abs(o["Tsw"]))),
-                             osc_rms=float(np.std(hp[m]))))
+            t, y = o["t"], o["Tsw"]
+            t_end = T_ON + 90.0 / rate
+            i_pk = int(np.argmax(np.abs(y)))
+            Tpk = float(abs(y[i_pk]))
+            prom = 0.01 * Tpk
+            on = _extrema(t, y, T_ON, t_end - 0.002, prom)
+            off = _extrema(t, y, t_end + 0.002, t_end + WIN, prom)
+            on_p = _extrema(t, o["pL"], T_ON, t_end - 0.002, 0.01 * np.max(np.abs(o["pL"])))
+            t_max = [e[0] for e in on if e[2] > 0]
+            sw = [abs(on[i + 1][1] - on[i][1]) for i in range(len(on) - 1)]
+            ratios = [sw[k + 2] / sw[k] for k in range(1, len(sw) - 2)]
+            decay = float(np.exp(np.mean(np.log(ratios)))) if len(sw) >= 5 else None
+            rows.append(dict(
+                case=lab, rate=rate, Tpk=Tpk, t_pk_ms=float(1e3 * (t[i_pk] - T_ON)),
+                T_end=float(y[np.searchsorted(t, t_end)]), T_final=float(y[-1]),
+                first_swing=float(sw[0]) if sw else None,
+                spacing_ms=[float(1e3 * q) for q in np.diff(t_max)],
+                decay=decay,
+                zeta_decay=float(-np.log(decay) / np.hypot(2 * np.pi, np.log(decay))) if decay else None,
+                n_max_on=int(sum(1 for e in on if e[2] > 0 and e[0] <= T_ON + WIN)),
+                n_max_off=int(sum(1 for e in off if e[2] > 0)),
+                pL_first_swing_bar=float(abs(on_p[1][1] - on_p[0][1]) / 1e5) if len(on_p) > 1 else None))
             if rate == 600:
-                f_, t_, S = signal.spectrogram(o["Tsw"] - np.mean(o["Tsw"]), fs=2000, nperseg=256, noverlap=224)
-                axs[k].pcolormesh(t_, f_, 10 * np.log10(S + 1e-12), shading="auto", cmap="viridis")
-                axs[k].set_ylim(0, 120); axs[k].set_title(f"{lab}, 600 deg/s step", fontsize=9)
-                axs[k].set_xlabel("time (s)")
-    axs[0].set_ylabel("frequency (Hz)")
-    fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig_stft.png"), dpi=130); fig.savefig(os.path.join(FIG, "fig_stft.pdf")); plt.close(fig)
+                recs[lab] = o
+    plt.close(transient_figure(recs, [os.path.join(FIG, "fig_transient.png"), os.path.join(FIG, "fig_transient.pdf")]))
     return rows
+
+
+# ------------------------------------------------ the step effort ratio against the bandwidth of the column-torque channel
+def erss_bandwidth():
+    """E_R,ss is a ratio of peak column torques in the 600 deg/s step, and those peaks arrive
+    within 20 ms of the onset of the ramp. The ratio is recomputed with the torque channel
+    low-pass filtered (fourth-order Butterworth, causal), the healthy reference filtered alike."""
+    v, fn, T, _ = MANOEUVRES["step600"]
+    cases = [("Healthy", []), ("Air 0.5 %", [("air", 0.005)]), ("Air 2 %", [("air", 0.02)]),
+             ("Pump flow -40 %", [("pump", 0.4)]), ("Pump flow -60 %", [("pump", 0.6)]), ("Leakage x8", [("leak", 8.0)]),
+             ("Kingpin friction x2", [("friction", 2.0)]), ("Rack friction x2", [("rack_friction", 2.0)]),
+             ("Backlash 1.0 mm", [("backlash", 1.0e-3)])]
+    bands = [None, 100.0, 50.0, 20.0]
+    peaks = {}
+    for lab, f in cases:
+        y = simulate(make_params(f, v=v), fn, T)["Tsw"]
+        peaks[lab] = [float(np.max(np.abs(y if B is None else
+                                          signal.sosfilt(signal.butter(4, B, fs=2000, output="sos"), y)))) for B in bands]
+    return dict(bands=bands, rows=[dict(case=lab, peak=peaks[lab],
+                                        ERss=[p / h for p, h in zip(peaks[lab], peaks["Healthy"])]) for lab, _ in cases])
 
 
 # ------------------------------------------------ R1-6b: coherence against measurement noise
@@ -233,7 +313,8 @@ def main():
     path = os.path.join(a.res, "results.json")
     R = json.load(open(path))
     t = time.time()
-    for k, f in [("mkp", mkp_study), ("transient", transient_study), ("coherence_noise", coherence_noise),
+    for k, f in [("mkp", mkp_study), ("transient", transient_study), ("erss_bandwidth", erss_bandwidth),
+                 ("coherence_noise", coherence_noise),
                  ("chain_extra", chain_extra), ("sens_fn", sens_fn), ("lhs", lhs_signs), ("sens_dprime", sens_dprime)]:
         R[k] = f(); print(k, f"{time.time() - t:.1f}s", flush=True); t = time.time()
         json.dump(R, open(path, "w"), indent=1, default=float)
