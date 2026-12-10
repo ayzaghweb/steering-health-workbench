@@ -15,10 +15,10 @@ python -m core.analysis --out results   # model, chain, detection
 python -m core.combined --res results   # combined-fault classes
 python -m core.bla results              # multisine, best linear approximation
 python -m core.friction_modes results   # compliance mode, sliding and stationary friction
-python -m core.twochamber results       # check against a two-pressure model
+python -m core.twochamber results       # two-pressure models under three closures (16 min)
 python -m core.chain results            # SNR against measurement bandwidth
 python -m core.indices results          # H with reconstructed rack displacement
-python -m core.extra --res results      # sensitivity, transient
+python -m core.extra --res results      # sensitivity, step transient
 python -m core.figures --res results    # figures, warning margins
 python -m core.chain_diagram            # Fig. 1
 python -m core.write_tables             # LaTeX tables</pre>
@@ -29,8 +29,8 @@ python -m core.write_tables             # LaTeX tables</pre>
 <tr><td><code>core/chain.py</code></td><td>bridge, noise budget, quantisation</td></tr>
 <tr><td><code>core/indices.py</code></td><td>health indices</td></tr>
 <tr><td><code>core/bla.py</code></td><td>best linear approximation from a periodic odd multisine: measurement noise against nonlinear distortion</td></tr>
-<tr><td><code>core/friction_modes.py</code></td><td>compliance mode with the friction slopes retained and with sliding friction; perturbation test</td></tr>
-<tr><td><code>core/twochamber.py</code></td><td>the plant with both chamber pressures as states, against the single-pressure model</td></tr>
+<tr><td><code>core/friction_modes.py</code></td><td>compliance mode with the friction slopes retained and with sliding friction; perturbation test, set against the linearisation at the perturbed state</td></tr>
+<tr><td><code>core/twochamber.py</code></td><td>the plant with both chamber pressures as states, under three closures of their common mode, against the single-pressure model: waveforms, indices, compliance mode, tie-rod test and the detection study</td></tr>
 <tr><td><code>core/analysis.py</code>, <code>core/extra.py</code>, <code>core/combined.py</code></td><td>every result of the manuscript</td></tr>
 <tr><td><code>core/validation.py</code></td><td>rig validation (valve fit, K<sub>v</sub> fit, model against measurement, reduced pump flow)</td></tr>
 <tr><td><code>app.py</code>, <code>templates/</code></td><td>this workbench</td></tr>
